@@ -14,7 +14,7 @@ _675 summaries · 12 new this week_
 
 ### Drupal AI
 
-_607 summaries · 39 new this week_
+_607 summaries · 37 new this week_
 
 - [#3586783: Uninstalling CCC deletes roles that have the permission to translate context...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586783.md)
 - [#3586038: Automated Drupal 12 compatibility fixes for ai_agents 1.4.x-dev](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586038.md)
