@@ -1,4 +1,4 @@
-**TL;DR:** [1783 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1786 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal Core
 
-_675 summaries · 12 new this week_
+_678 summaries · 15 new this week_
 
-- [#3631699: Prevent module list changes outside of setup when sharing the test  environment](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3631699.md)
-- [#3018025: Views aggregation fails on PostgreSQL when numeric functions are applied to...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3018025.md)
-- [#3627548: Add cache:warm CLI command](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3627548.md)
+- [#3439800: Standardize location of test modules](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3439800.md)
+- [#3533588: Add a mechanism to filter out empty theme regions when all blocks inside are...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3533588.md)
+- [#3639289: Recipes should be able to load recipes shipped by modules](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3639289.md)
 
 ### Drupal AI
 
