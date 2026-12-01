@@ -1,32 +1,32 @@
-**TL;DR:** [1786 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1799 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal Core
-
-_678 summaries · 15 new this week_
-
-- [#3439800: Standardize location of test modules](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3439800.md)
-- [#3533588: Add a mechanism to filter out empty theme regions when all blocks inside are...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3533588.md)
-- [#3639289: Recipes should be able to load recipes shipped by modules](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3639289.md)
-
 ### Drupal AI
 
-_607 summaries · 37 new this week_
+_613 summaries · 40 new this week_
 
-- [#3586783: Uninstalling CCC deletes roles that have the permission to translate context...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586783.md)
-- [#3586038: Automated Drupal 12 compatibility fixes for ai_agents 1.4.x-dev](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586038.md)
-- [#3586913: Tools Explorer shows no argument fields for Tool API tools](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586913.md)
+- [#3583132: An absent required map property has no constraint on its violation](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583132.md)
+- [#3585965: Remove McpAuthorizationDeniedException before 2.0.0](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585965.md)
+- [#3583103: Let a method returning an ExecutableResult document its outputs in @return](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583103.md)
 
 ### Drupal Canvas
 
-_358 summaries · 12 new this week_
+_361 summaries · 13 new this week_
 
+- [#3592434: Workspaces PR 29: Publishing a Canvas page from a workspace returns 422 when...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592434.md)
 - [#3592354: Canvas AI: Remove the run counter from the Canvas page agent's system prompt](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592354.md)
 - [#3592305: Workspaces PR 20: log the 1.x drafts that the migration drops](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592305.md)
-- [#3592369: Add a CLI command to manage headless frontend URLs](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592369.md)
+
+### Drupal Core
+
+_682 summaries · 19 new this week_
+
+- [#3349901: Determine if there is a better message for AJAX errors](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3349901.md)
+- [#2552163: Do not use FormattableMarkup in exceptions, trigger_error, and debug (second...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2552163.md)
+- [#3086942: Only list uninstalled dependencies on the experimental theme confirmation form](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3086942.md)
 
 ### Drupal CMS
 
