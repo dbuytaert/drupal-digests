@@ -1,32 +1,32 @@
-**TL;DR:** [1828 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1836 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal Core
-
-_696 summaries · 25 new this week_
-
-- [#3544261: Schema core.entity.schema.yml should use StringEqualsConcatenatedValues to...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3544261.md)
-- [#3623409: Add the "ShareEnvironment" attribute to all Kernel tests](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3623409.md)
-- [#3615878: Don't bother rebuilding the container after installing themes in the installer](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615878.md)
-
 ### Drupal Canvas
 
-_372 summaries · 15 new this week_
+_377 summaries · 20 new this week_
 
-- [#3592475: Add `sync.brandKit` configuration to Canvas CLI](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592475.md)
-- [#3592411: Drupal 12 runtime incompatibilities: hooks in canvas.install, PDO fetch modes,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592411.md)
-- [#3592426: Canvas AI: Add color picker support for color props in the code component agent](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592426.md)
+- [#3592304: Workspaces PR 19: a deleted editor's 1.x draft is credited to anonymous under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592304.md)
+- [#3592458: Missing validation: a content template's exposed slot can use a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592458.md)
+- [#3592478: CanvasOauthAuthenticationProvider should type-hint...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592478.md)
 
 ### Drupal AI
 
-_616 summaries · 11 new this week_
+_618 summaries · 13 new this week_
 
+- [#3586590: Block deletion when the inference provider is referenced by one or more...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586590.md)
+- [#3589015: Composer plugin converts empty JSON objects to arrays, breaking subsequent...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589015.md)
 - [#3586090: Uninstalling a module that provides a tool deletes every agent that uses the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586090.md)
-- [#3586946: Use the core Icon API for the AI API Explorer icons](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586946.md)
-- [#3586795: Uninstalling CCC deletes AI agents that use CCC tools](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586795.md)
+
+### Drupal Core
+
+_697 summaries · 26 new this week_
+
+- [#850600: PostgreSQL driver doesn't support SSL option](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/850600.md)
+- [#3544261: Schema core.entity.schema.yml should use StringEqualsConcatenatedValues to...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3544261.md)
+- [#3623409: Add the "ShareEnvironment" attribute to all Kernel tests](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3623409.md)
 
 ### Drupal CMS
 
