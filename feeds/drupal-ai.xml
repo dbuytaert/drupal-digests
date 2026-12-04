@@ -5,6 +5,58 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3586090: Uninstalling a module that provides a tool deletes every agent that uses the tool</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586090.md</link>
+      <guid isPermaLink="false">project/ai_agents#3586090</guid>
+      <category>Site owners</category>
+      <pubDate>Thu, 03 Dec 2026 13:38:34 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Major bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.3.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +801/−13 · php +766/−13 · md +28 · yml +7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/commit/c2c71f89335aa09ab2b863cd817fecc3c5f1dcd1"&gt;c2c71f8&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/work_items/3586090"&gt;#3586090&lt;/a&gt; · 1 contributor · 32 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Uninstalling a module that provides tools (for example &lt;code&gt;ai_context&lt;/code&gt;) used to delete every AI agent that used one of its tools, including its instructions, other tools and settings. Agents are now kept and only the tools of the uninstalled module are removed. Agent overrides get the same treatment. The uninstall confirmation page lists the agents and overrides that will be updated. Run database updates after upgrading so existing agents record the right dependencies; until then, the old deletion behaviour can still apply.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Database update:&lt;/strong&gt; New post update &lt;code&gt;ai_agents_post_update_tool_dependencies()&lt;/code&gt; re-saves agents and agent overrides so their stored module dependencies include tool modules.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;Since &lt;a href="https://www.drupal.org/node/3586016"&gt;#3586016&lt;/a&gt;, &lt;code&gt;AiAgent::calculateDependencies()&lt;/code&gt; adds the tool provider and &lt;code&gt;module_dependencies&lt;/code&gt; as module dependencies, but &lt;code&gt;AiAgent&lt;/code&gt; had no &lt;code&gt;onDependencyRemoval()&lt;/code&gt;, so core's config uninstall deleted the entity. The fix adds &lt;code&gt;AiAgent::onDependencyRemoval()&lt;/code&gt;, which drops tools whose plugin provider or &lt;code&gt;module_dependencies&lt;/code&gt; match a removed module from &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;tool_settings&lt;/code&gt;, &lt;code&gt;tool_usage_limits&lt;/code&gt; and the &lt;code&gt;default_information_tools&lt;/code&gt; YAML (a YAML list stays a list; invalid YAML is left untouched so the uninstall does not fail). It always returns TRUE so core recalculates dependencies and saves the agent; core still deletes it if it depends on the module for another reason (e.g. an enforced dependency). The shared logic lives in a new &lt;code&gt;@internal&lt;/code&gt; &lt;code&gt;ToolDependencyTrait&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Dependency calculation now also covers tools that appear only in &lt;code&gt;tool_settings&lt;/code&gt; or in &lt;code&gt;default_information_tools&lt;/code&gt;, since their plugins are loaded at run time.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiAgentOverride&lt;/code&gt; gets &lt;code&gt;calculateDependencies()&lt;/code&gt; and &lt;code&gt;onDependencyRemoval()&lt;/code&gt; too, based on &lt;code&gt;tools_add&lt;/code&gt; and &lt;code&gt;tool_settings&lt;/code&gt;. &lt;code&gt;tools_remove&lt;/code&gt; and &lt;code&gt;tool_usage_limits&lt;/code&gt; are kept, so they still apply if the module is reinstalled. If an override has &lt;code&gt;fail_if_parent_missing&lt;/code&gt; set and its parent agent is missing, &lt;code&gt;onDependencyRemoval()&lt;/code&gt; returns FALSE so core deletes it, because &lt;code&gt;preSave()&lt;/code&gt; would throw and block the uninstall. &lt;code&gt;AiAgentForm&lt;/code&gt; now calls &lt;code&gt;getDefinition($toolId, FALSE)&lt;/code&gt; so an override that still lists a tool of an uninstalled module does not throw. Reinstalling the module does not restore removed tools. A kernel test and a test config schema for &lt;code&gt;ai_agents_tools_test&lt;/code&gt; were added, plus README documentation.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Run database updates (&lt;code&gt;drush updb&lt;/code&gt;). The new post update re-saves agents and overrides so their stored dependencies are current:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;ai_agents_post_update_tool_dependencies()
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Overrides that cannot be saved, such as one whose parent agent is missing, are logged as warnings by the &lt;code&gt;ai_agents&lt;/code&gt; logger channel.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 30, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 3, 2026 (2 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;cadence96 (SeeD EM)&lt;/li&gt;
+&lt;li&gt;akhil babu (QED42)&lt;/li&gt;
+&lt;li&gt;pranavdoodleweb (DoodleWeb)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;li&gt;kieran.cott (Reading Room)&lt;/li&gt;
+&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3586946: Use the core Icon API for the AI API Explorer icons</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586946.md</link>
       <guid isPermaLink="false">project/ai#3586946</guid>
@@ -728,42 +780,6 @@ GuidedExampleList::build($draftKey, $draft['examples'] ?? []);
 &lt;ul&gt;
 &lt;li&gt;Opened: October 25, 2026&lt;/li&gt;
 &lt;li&gt;Committed: November 24, 2026 (29 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3594926: Admin text and display fixes: run pass rate label, "binary" scales, Markdown answers, internal references</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594926.md</link>
-      <guid isPermaLink="false">project/ai_eval#3594926</guid>
-      <category>Front-end developers</category>
-      <pubDate>Tue, 24 Nov 2026 07:50:39 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Minor bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 187 files, +7669/−683 · php +7397/−638 · js +178/−29 · md +60/−6 · yml +28/−9 · txt +4 · json +2/−1&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/commit/d502d173c35f2fca7146783c70f8d26ec1bf4aa4"&gt;d502d17&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/work_items/3594926"&gt;#3594926&lt;/a&gt; · 1 contributor · 3 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Six small admin text and display fixes in AI Eval. The results list column that counted runs passing the gate is now called &amp;quot;Gate pass rate&amp;quot; (with a toggletip), so it is no longer confused with &amp;quot;Pass rate&amp;quot; elsewhere, which counts measured questions. Grader checkboxes on the test forms show a plain scale such as &amp;quot;(0-1)&amp;quot; instead of &amp;quot;binary, 0-1&amp;quot;, since scales like Recall at k are not binary. Answers on the result detail page are now rendered as Markdown. Issue numbers and a drupal/ai MR reference no longer appear in dashboard tooltips or in the decision rubric error. The &lt;code&gt;drush ai-eval:run&lt;/code&gt; margin hint points to the real settings page. A workflow test shows &amp;quot;Edit test&amp;quot; instead of a guided editor link that led nowhere.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects front-end developers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Result detail now attaches &lt;code&gt;ai_eval/markdown&lt;/code&gt; and renders the answer cell as Markdown-derived markup.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The results list header in &lt;code&gt;EvalResultsController&lt;/code&gt; uses &lt;code&gt;Toggletip::term('gate-pass-rate', ...)&lt;/code&gt;, backed by a new &amp;quot;Gate pass rate&amp;quot; glossary entry. The two duplicated &lt;code&gt;graderCheckboxLabel()&lt;/code&gt; methods in &lt;code&gt;EvalTargetForm&lt;/code&gt; and &lt;code&gt;GuidedTestForm&lt;/code&gt; are replaced by one &lt;code&gt;GraderCheckboxLabel::build()&lt;/code&gt; in &lt;code&gt;src/Render/GraderCheckboxLabel.php&lt;/code&gt;, which formats &lt;code&gt;@label (@min-@max)&lt;/code&gt;. The docs example in the grader guide changed to &amp;quot;Read-only run (0-1)&amp;quot;.&lt;/p&gt;
-&lt;p&gt;Result detail wraps the response in &lt;code&gt;Markup::create(TraceReviewFragment::markdownMarkup($rawResponse))&lt;/code&gt; and attaches &lt;code&gt;ai_eval/markdown&lt;/code&gt;, the same path trace review uses. Only the helper's already-escaped output is marked safe, to avoid double escaping.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;EvalRunCommand&lt;/code&gt; builds the settings path with &lt;code&gt;Url::fromRoute('ai_eval.settings')-&amp;gt;toString()&lt;/code&gt;. &lt;code&gt;TargetDashboardController&lt;/code&gt; checks &lt;code&gt;EvalTarget::MODE_WORKFLOW&lt;/code&gt; and links to &lt;code&gt;$ai_eval_target-&amp;gt;toUrl('edit-form')&lt;/code&gt; with the label &amp;quot;Edit test&amp;quot;, otherwise keeps the guided link. The &lt;code&gt;DecisionRubricGrader&lt;/code&gt; error text is now &amp;quot;this AI module has no Decision operation; update the AI module to a version that has it&amp;quot;, and the &lt;code&gt;(#3594721)&lt;/code&gt; and &lt;code&gt;(#3594716)&lt;/code&gt; references are removed from the &lt;code&gt;EvalTargetListBuilder&lt;/code&gt; tooltips.&lt;/p&gt;
-&lt;p&gt;The commit also bundles fixes for sibling issues &lt;a href="https://www.drupal.org/node/3594906"&gt;#3594906&lt;/a&gt; to &lt;a href="https://www.drupal.org/node/3594925"&gt;#3594925&lt;/a&gt; (permissions, update hooks, Markdown image handling and others); those are outside this issue.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 23, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 24, 2026 (1 day later)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
