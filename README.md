@@ -14,7 +14,7 @@ _377 summaries · 19 new this week_
 
 ### Drupal AI
 
-_618 summaries · 12 new this week_
+_618 summaries · 11 new this week_
 
 - [#3586590: Block deletion when the inference provider is referenced by one or more...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586590.md)
 - [#3589015: Composer plugin converts empty JSON objects to arrays, breaking subsequent...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589015.md)
@@ -22,7 +22,7 @@ _618 summaries · 12 new this week_
 
 ### Drupal Core
 
-_697 summaries · 25 new this week_
+_697 summaries · 22 new this week_
 
 - [#850600: PostgreSQL driver doesn't support SSL option](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/850600.md)
 - [#3544261: Schema core.entity.schema.yml should use StringEqualsConcatenatedValues to...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3544261.md)
