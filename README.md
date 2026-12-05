@@ -6,7 +6,7 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal Canvas
 
-_377 summaries · 20 new this week_
+_377 summaries · 19 new this week_
 
 - [#3592304: Workspaces PR 19: a deleted editor's 1.x draft is credited to anonymous under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592304.md)
 - [#3592458: Missing validation: a content template's exposed slot can use a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592458.md)
@@ -14,7 +14,7 @@ _377 summaries · 20 new this week_
 
 ### Drupal AI
 
-_618 summaries · 13 new this week_
+_618 summaries · 12 new this week_
 
 - [#3586590: Block deletion when the inference provider is referenced by one or more...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586590.md)
 - [#3589015: Composer plugin converts empty JSON objects to arrays, breaking subsequent...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589015.md)
@@ -22,7 +22,7 @@ _618 summaries · 13 new this week_
 
 ### Drupal Core
 
-_697 summaries · 26 new this week_
+_697 summaries · 25 new this week_
 
 - [#850600: PostgreSQL driver doesn't support SSL option](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/850600.md)
 - [#3544261: Schema core.entity.schema.yml should use StringEqualsConcatenatedValues to...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3544261.md)
@@ -51,7 +51,7 @@ vendor/bin/rector process web/modules/custom \
 ```
 
 ### Latest rules
-_213 rules · 1 new this week_
+_213 rules · 0 new this week_
 
 - [Reset TypedDataManager::$prototypes with a WeakMap instead of an array](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules/reset-typeddatamanager-prototypes-with-a-weakmap-instead-of-3616328.php)
 - [Replace form_select_options() with FormSelectOptions::process()](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules/replace-form-select-options-with-formselectoptions-process-2448545.php)
