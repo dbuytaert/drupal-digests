@@ -1,8 +1,16 @@
-**TL;DR:** [1836 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1838 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
+
+### Drupal AI
+
+_620 summaries · 13 new this week_
+
+- [#3589019: drupal-gitlab: API merges now work on git.drupalcode.org (pipeline triggers are...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589019.md)
+- [#3589008: Claude Code has native AGENTS.md support](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589008.md)
+- [#3586590: Block deletion when the inference provider is referenced by one or more...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586590.md)
 
 ### Drupal Canvas
 
@@ -11,14 +19,6 @@ _377 summaries · 19 new this week_
 - [#3592304: Workspaces PR 19: a deleted editor's 1.x draft is credited to anonymous under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592304.md)
 - [#3592458: Missing validation: a content template's exposed slot can use a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592458.md)
 - [#3592478: CanvasOauthAuthenticationProvider should type-hint...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592478.md)
-
-### Drupal AI
-
-_618 summaries · 11 new this week_
-
-- [#3586590: Block deletion when the inference provider is referenced by one or more...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586590.md)
-- [#3589015: Composer plugin converts empty JSON objects to arrays, breaking subsequent...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589015.md)
-- [#3586090: Uninstalling a module that provides a tool deletes every agent that uses the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586090.md)
 
 ### Drupal Core
 
