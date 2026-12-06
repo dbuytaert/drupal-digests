@@ -1,4 +1,4 @@
-**TL;DR:** [1838 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1841 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,19 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_620 summaries · 13 new this week_
+_621 summaries · 14 new this week_
 
+- [#3586890: Adopt Symfony AI v1.0.0-BETA1 and migrate test harness to `MockPlatformFactory`](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586890.md)
 - [#3589019: drupal-gitlab: API merges now work on git.drupalcode.org (pipeline triggers are...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589019.md)
 - [#3589008: Claude Code has native AGENTS.md support](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589008.md)
-- [#3586590: Block deletion when the inference provider is referenced by one or more...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586590.md)
+
+### Drupal Core
+
+_699 summaries · 24 new this week_
+
+- [#3644382: Remove the alpha Mailer module from 11.5.x and 12.0.x, it remains on the main...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644382.md)
+- [#3612177: Update autoload classmap for Symfony runtime and etc.](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3612177.md)
+- [#850600: PostgreSQL driver doesn't support SSL option](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/850600.md)
 
 ### Drupal Canvas
 
@@ -19,14 +27,6 @@ _377 summaries · 19 new this week_
 - [#3592304: Workspaces PR 19: a deleted editor's 1.x draft is credited to anonymous under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592304.md)
 - [#3592458: Missing validation: a content template's exposed slot can use a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592458.md)
 - [#3592478: CanvasOauthAuthenticationProvider should type-hint...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592478.md)
-
-### Drupal Core
-
-_697 summaries · 22 new this week_
-
-- [#850600: PostgreSQL driver doesn't support SSL option](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/850600.md)
-- [#3544261: Schema core.entity.schema.yml should use StringEqualsConcatenatedValues to...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3544261.md)
-- [#3623409: Add the "ShareEnvironment" attribute to all Kernel tests](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3623409.md)
 
 ### Drupal CMS
 
