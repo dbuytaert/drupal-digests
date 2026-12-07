@@ -14,7 +14,7 @@ _621 summaries · 14 new this week_
 
 ### Drupal Core
 
-_699 summaries · 24 new this week_
+_699 summaries · 21 new this week_
 
 - [#3644382: Remove the alpha Mailer module from 11.5.x and 12.0.x, it remains on the main...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644382.md)
 - [#3612177: Update autoload classmap for Symfony runtime and etc.](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3612177.md)
