@@ -5,6 +5,65 @@
     <description>Stay informed about developments in Drupal Core.</description>
     <link>https://www.drupal.org/project/drupal</link>
     <item>
+      <title>#3615423: Avoid rebuilding the container in tests just to create a directory</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615423.md</link>
+      <guid isPermaLink="false">node/3615423</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 08 Dec 2026 10:02:12 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 10 files, +111/−26 · php +110/−25 · yml +1/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/37a1457f926fc00ec3f64ce3b56d033bca111536"&gt;37a1457&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3615423"&gt;#3615423&lt;/a&gt; · 8 contributors · 40 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 11&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 8 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Functional (browser) tests no longer build a throwaway container just to set up the test site directory, which saves roughly 1-2 seconds per test. The core GitLab CI config reduces the &lt;code&gt;PHPUnit Functional&lt;/code&gt; job from 8 to 7 parallel runs. The catch for test authors: test code that runs early in setup, in &lt;code&gt;prepareEnvironment()&lt;/code&gt; or &lt;code&gt;installParameters()&lt;/code&gt;, can no longer use services.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;ModuleWeight::sort()&lt;/code&gt; is now &lt;code&gt;static&lt;/code&gt;; &lt;code&gt;BrowserTestBase::prepareEnvironment()&lt;/code&gt; and &lt;code&gt;installParameters()&lt;/code&gt; run with no container, so &lt;code&gt;\Drupal::service()&lt;/code&gt; throws there.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;BrowserTestBase::prepareEnvironment()&lt;/code&gt; previously called &lt;code&gt;TestRunnerKernel::createFromRequest()&lt;/code&gt;, &lt;code&gt;boot()&lt;/code&gt; and &lt;code&gt;preHandle()&lt;/code&gt; only to reach the &lt;code&gt;file_system&lt;/code&gt; and &lt;code&gt;stream_wrapper_manager&lt;/code&gt; services. It now calls &lt;code&gt;DrupalKernel::bootEnvironment()&lt;/code&gt; and &lt;code&gt;DrupalKernel::findSitePath()&lt;/code&gt; statically and creates the site directory with a raw &lt;code&gt;mkdir()&lt;/code&gt;. It also does the pieces of the old kernel boot that later code relied on: &lt;code&gt;ini_set('display_errors', TRUE)&lt;/code&gt;, restoring the previous error and exception handlers, setting &lt;code&gt;FileCacheFactory::setPrefix()&lt;/code&gt;, and (in &lt;code&gt;setupBaseUrl()&lt;/code&gt;) setting the &lt;code&gt;$base_root&lt;/code&gt;, &lt;code&gt;$base_path&lt;/code&gt;, &lt;code&gt;$base_secure_url&lt;/code&gt; and &lt;code&gt;$base_insecure_url&lt;/code&gt; globals. &lt;code&gt;bootEnvironment()&lt;/code&gt; is called before &lt;code&gt;prepareDatabasePrefix()&lt;/code&gt; so &lt;code&gt;DRUPAL_TEST_IN_CHILD_SITE&lt;/code&gt; is not yet TRUE. A code comment warns against reintroducing the kernel boot. The loop that unregistered the parent site's stream wrappers was removed, since no parent site exists in the test PHP process any more.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;ModuleWeight::sort()&lt;/code&gt; became &lt;code&gt;public static function sort()&lt;/code&gt; so &lt;code&gt;InstallerConfigDirectoryTestBase&lt;/code&gt; can call it without a container. Existing instance-style calls still work because PHP allows calling a static method on an instance. A subclass overriding &lt;code&gt;sort()&lt;/code&gt; as an instance method would fatal. Several core tests that used &lt;code&gt;\Drupal::service('file_system')-&amp;gt;mkdir()&lt;/code&gt; in &lt;code&gt;prepareEnvironment()&lt;/code&gt; or &lt;code&gt;installParameters()&lt;/code&gt; now use &lt;code&gt;mkdir()&lt;/code&gt;. The deprecated-version database driver test uses &lt;code&gt;Database::getDriverList()-&amp;gt;includeTestDrivers(TRUE)&lt;/code&gt;. A unit test &lt;code&gt;ModuleWeightTest&lt;/code&gt; was added. The remaining &lt;code&gt;DrupalKernel::initializeRequestGlobals()&lt;/code&gt; duplication is left to &lt;a href="https://www.drupal.org/node/2529170"&gt;#2529170&lt;/a&gt;.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;If a functional test calls &lt;code&gt;\Drupal::service()&lt;/code&gt; from &lt;code&gt;prepareEnvironment()&lt;/code&gt; or &lt;code&gt;installParameters()&lt;/code&gt;, replace it with a container-free equivalent, as core did:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;// Before.
+\Drupal::service('file_system')-&amp;gt;mkdir($this-&amp;gt;publicFilesDirectory . '/translations', NULL, TRUE);
+// After.
+mkdir($this-&amp;gt;publicFilesDirectory . '/translations', 0775, TRUE);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;// Before.
+\Drupal::service(ModuleWeight::class)-&amp;gt;sort($core_extension['module']);
+// After.
+ModuleWeight::sort($core_extension['module']);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: August 7, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 8, 2026 (4 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;catch (Tag1 Consulting)&lt;/li&gt;
+&lt;li&gt;longwave (Full Fat Things)&lt;/li&gt;
+&lt;li&gt;sjpagan&lt;/li&gt;
+&lt;li&gt;nicxvan (nLightened Development LLC)&lt;/li&gt;
+&lt;li&gt;daffie (Finalist)&lt;/li&gt;
+&lt;li&gt;quietone (PreviousNext)&lt;/li&gt;
+&lt;li&gt;alexpott (Acro Commerce)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#2818877: field's FieldConfigInterface should extends Core's FieldConfigInterface</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2818877.md</link>
       <guid isPermaLink="false">node/2818877</guid>
@@ -912,60 +971,6 @@ yarn run build:ckeditor5-types
 &lt;/ul&gt;
 &lt;h3&gt;Collaboration&lt;/h3&gt;
 &lt;p&gt;The thread spent years on the wording and on whether to make the message configurable or hide it unless &lt;code&gt;system.logging.error_level&lt;/code&gt; is verbose. Dries proposed differentiating by HTTP status, building on earlier suggestions from glugmeister and aporie, and used rkoller's Avoid / Explain / Resolve framing. catch asked that the numeric code only show for status &amp;gt;= 400, and rkoller flagged that &amp;quot;Please&amp;quot; conflicts with the interface text standards. lauriii argued that no message at all is worse UX than a generic one, and that contextual messages from developers are the real improvement, which was left for a follow-up.&lt;/p&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#2552163: Do not use FormattableMarkup in exceptions, trigger_error, and debug (second pass)</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2552163.md</link>
-      <guid isPermaLink="false">node/2552163</guid>
-      <category>Module maintainers</category>
-      <pubDate>Mon, 30 Nov 2026 11:30:30 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 12.0.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 17 files, +158/−53 · php +157/−53 · dist +1&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/4f93ee9976765e4cd1a15405479e330282a0b690"&gt;4f93ee9&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/2552163"&gt;#2552163&lt;/a&gt; · 11 contributors · 44 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 14&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 11 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Exception messages thrown by core are now plain strings instead of &lt;code&gt;FormattableMarkup&lt;/code&gt; objects. Previously the message was HTML-escaped when the exception was created, and then escaped again when displayed, so the text could show double-escaped characters and the escaping work was wasted when the message was never shown. Messages such as those for unmet config dependencies, pre-existing config, config schema errors, and entity translation language errors now contain raw text, for example &lt;code&gt;&amp;lt;em class=&amp;quot;placeholder&amp;quot;&amp;gt;name&amp;lt;/em&amp;gt;&lt;/code&gt; wrappers and &lt;code&gt;&amp;amp;#039;&lt;/code&gt; entities are gone. Core also gained a PHPStan rule to stop new cases.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;@internal&lt;/code&gt; PHPStan rule &lt;code&gt;ExceptionMessageFormattableMarkup&lt;/code&gt; in core's PHPStan config flags &lt;code&gt;FormattableMarkup&lt;/code&gt; passed as an exception message; relevant to core contributors only.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The commit replaces &lt;code&gt;new FormattableMarkup(...)&lt;/code&gt; message arguments with string interpolation, concatenation or &lt;code&gt;sprintf()&lt;/code&gt; in &lt;code&gt;UnmetDependenciesException::create()&lt;/code&gt;, the pre-existing configuration exception's &lt;code&gt;create()&lt;/code&gt;, &lt;code&gt;ConfigSchemaChecker::onConfigSave()&lt;/code&gt; (where an array of &lt;code&gt;FormattableMarkup&lt;/code&gt; objects was imploded into the exception message), and &lt;code&gt;ContentEntityBase::onChange()&lt;/code&gt; (three &lt;code&gt;InvalidArgumentException&lt;/code&gt;/&lt;code&gt;LogicException&lt;/code&gt; messages). The same treatment is applied to two &lt;code&gt;trigger_error()&lt;/code&gt; calls for duplicate alter hook listeners in the module handler code, which now build the message with plain string interpolation. The original issue title covers &lt;code&gt;trigger_error&lt;/code&gt; and &lt;code&gt;debug&lt;/code&gt; too; the committed diff changes exceptions and these &lt;code&gt;trigger_error()&lt;/code&gt; calls.&lt;/p&gt;
-&lt;p&gt;Tests that asserted on escaped or &lt;code&gt;&amp;lt;em class=&amp;quot;placeholder&amp;quot;&amp;gt;&lt;/code&gt; text were updated, e.g. in config install dependency tests and schema checker tests. Messages that originate from validation constraints still carry their own markup inside the schema error text, and tests keep those parts.&lt;/p&gt;
-&lt;p&gt;A new &lt;code&gt;@internal&lt;/code&gt; PHPStan rule, &lt;code&gt;Drupal\PHPStan\Rules\ExceptionMessageFormattableMarkup&lt;/code&gt;, is registered in &lt;code&gt;phpstan.neon.dist&lt;/code&gt;. It reports &lt;code&gt;Exception messages must not use FormattableMarkup.&lt;/code&gt; (identifier &lt;code&gt;drupal.exceptionMessage.formattableMarkup&lt;/code&gt;) when the first argument to &lt;code&gt;new&lt;/code&gt; on a &lt;code&gt;Throwable&lt;/code&gt; subclass has type &lt;code&gt;FormattableMarkup&lt;/code&gt;. It does not detect a &lt;code&gt;FormattableMarkup&lt;/code&gt; object that is first put into an array and imploded.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;If your code or tests compare messages from these exceptions, drop the escaped markup. Example from the diff:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;// Before
-'Configuration objects provided by &amp;lt;em class=&amp;quot;placeholder&amp;quot;&amp;gt;config_install_dependency_test&amp;lt;/em&amp;gt; have unmet dependencies: &amp;lt;em class=&amp;quot;placeholder&amp;quot;&amp;gt;config_test.dynamic.other_module_test_with_dependency (config_other_module_config_test)&amp;lt;/em&amp;gt;'
-// After
-'Configuration objects provided by config_install_dependency_test have unmet dependencies: config_test.dynamic.other_module_test_with_dependency (config_other_module_config_test)'
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;If you render these messages as HTML, escape them yourself.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: August 16, 2015&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (11 years later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;alexpott (Chapter Three (acquired by Kanopi Studios))&lt;/li&gt;
-&lt;li&gt;quietone (PreviousNext)&lt;/li&gt;
-&lt;li&gt;dcam&lt;/li&gt;
-&lt;li&gt;longwave (Full Fat Things)&lt;/li&gt;
-&lt;li&gt;catch (Tag1 Consulting)&lt;/li&gt;
-&lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
 </description>
