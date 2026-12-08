@@ -5,6 +5,493 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3585957: Call getResources() of resource providers only when a list request needs it</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585957.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585957</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Mon, 07 Dec 2026 16:24:48 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 15 files, +291/−17 · php +257/−3 · yml +18/−2 · md +16/−12&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/420d564f929aba310bfc7e67595afc6ffd6959a2"&gt;420d564&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585957"&gt;#3585957&lt;/a&gt; · 1 contributor · 20 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The MCP server no longer asks every resource provider to enumerate its resources on every request. Each provider's resource list is now cached, so requests like &lt;code&gt;tools/call&lt;/code&gt; or &lt;code&gt;prompts/get&lt;/code&gt; no longer run a provider's entity query just to build the server. Provider authors should now declare how their list is cached; the default is to cache it permanently.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; Test resource provider config schema gains &lt;code&gt;list_cache_contexts&lt;/code&gt;, &lt;code&gt;list_cache_tags&lt;/code&gt; and &lt;code&gt;list_max_age&lt;/code&gt;; service &lt;code&gt;mcp_server.variation_cache.resource&lt;/code&gt; renamed &lt;code&gt;mcp_server.variation_cache&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;ResourceProviderInterface&lt;/code&gt; now extends &lt;code&gt;CacheableDependencyInterface&lt;/code&gt;; &lt;code&gt;ResourceProviderBase&lt;/code&gt; supplies a permanent default via &lt;code&gt;UnchangingCacheableDependencyTrait&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; Cache tag &lt;code&gt;mcp_server_resource_list:&amp;lt;plugin_id&amp;gt;&lt;/code&gt; invalidates one provider's cached resource list.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;McpServerFactory::registerProviderResources()&lt;/code&gt; now builds cacheability from the plugin (&lt;code&gt;CacheableMetadata::createFromObject($plugin)&lt;/code&gt;), adds the &lt;code&gt;mcp_server.resource_providers&lt;/code&gt; config as a dependency and the tag &lt;code&gt;mcp_server_resource_list:&amp;lt;plugin_id&amp;gt;&lt;/code&gt;, and reads/writes the descriptor array in a &lt;code&gt;VariationCacheInterface&lt;/code&gt; under the keys &lt;code&gt;['mcp_resource_list', $plugin_id]&lt;/code&gt;. &lt;code&gt;getResources()&lt;/code&gt; only runs on a miss. A max-age of 0 skips the cache read entirely. Because it is a variation cache, lists vary per value of the plugin's declared cache contexts. Saving the provider config invalidates the lists through the config dependency. Only descriptors are cached, not content, and resource template lists are not cached.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;ResourceProviderInterface&lt;/code&gt; now extends &lt;code&gt;CacheableDependencyInterface&lt;/code&gt;, and its cacheability describes the list, not the content (content keeps its own on &lt;code&gt;CacheableResourceContent&lt;/code&gt;). &lt;code&gt;ResourceProviderBase&lt;/code&gt; uses &lt;code&gt;UnchangingCacheableDependencyTrait&lt;/code&gt;, so existing providers get a permanent list with no tags or contexts. A provider whose list changes must override &lt;code&gt;getCacheTags()&lt;/code&gt; (for example the entity type's list tag), &lt;code&gt;getCacheContexts()&lt;/code&gt; or &lt;code&gt;getCacheMaxAge()&lt;/code&gt;. The factory receives the variation cache as a new constructor argument, and the service &lt;code&gt;mcp_server.variation_cache.resource&lt;/code&gt; is renamed &lt;code&gt;mcp_server.variation_cache&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Providers that extend &lt;code&gt;ResourceProviderBase&lt;/code&gt; get a permanent cached list. If the list can change, override the cacheability methods, for example:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;public function getCacheTags(): array {
+  return ['node_list'];
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Use &lt;code&gt;getCacheContexts()&lt;/code&gt; for user-dependent lists, or return &lt;code&gt;0&lt;/code&gt; from &lt;code&gt;getCacheMaxAge()&lt;/code&gt; to enumerate on every request. Providers implementing &lt;code&gt;ResourceProviderInterface&lt;/code&gt; directly must now implement &lt;code&gt;CacheableDependencyInterface&lt;/code&gt;. Code referencing the &lt;code&gt;mcp_server.variation_cache.resource&lt;/code&gt; service must use &lt;code&gt;mcp_server.variation_cache&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 28, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 7, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;aherczeg&lt;/li&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
+&lt;li&gt;dcgoodwin (CivicActions)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3594948: The Labeled page sets tab never shows, so the page sets page has no menu path</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594948.md</link>
+      <guid isPermaLink="false">project/ai_eval#3594948</guid>
+      <pubDate>Mon, 07 Dec 2026 13:32:59 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +22/−2 · php +14 · md +6 · yml +2/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/commit/b55bcdf7809e9eb8af05e615e4477e597962bb58"&gt;b55bcdf&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/work_items/3594948"&gt;#3594948&lt;/a&gt; · 1 contributor · 2 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;With the AI Eval Content Review Judge submodule enabled, the &amp;quot;Labeled page sets&amp;quot; tab now appears under Manage, right after Judges. Before, it was never displayed, so the page at &lt;code&gt;/admin/config/ai/ai-eval/content-review/page-sets&lt;/code&gt; could only be reached through the &amp;quot;Manage labeled page sets&amp;quot; link on the content review judge's Validate page.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The task link &lt;code&gt;ai_eval_content_review.page_sets_tab&lt;/code&gt; in &lt;code&gt;ai_eval_content_review.links.task.yml&lt;/code&gt; had &lt;code&gt;parent_id: ai_eval.manage_tab.judges&lt;/code&gt;. Judges is already a secondary tab under Manage, so this made the page a third-level tab, and Drupal only draws primary and secondary tabs. The link now uses &lt;code&gt;parent_id: ai_eval.manage_tab&lt;/code&gt; with &lt;code&gt;weight: 31&lt;/code&gt;, which makes it a sibling of Judges. A new &lt;code&gt;testPageSetsTab()&lt;/code&gt; in &lt;code&gt;PageSetValidationUiTest&lt;/code&gt; places the local tasks block, checks that the secondary tab follows Judges, and that clicking it opens the page sets list. The existing test only checked the &amp;quot;Manage labeled page sets&amp;quot; link, which is why this was missed. The change is also recorded in the changelog.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 7, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 7, 2026&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3601407: Group installer configs under headers in the picker, and rename the confusing bracket label</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601407.md</link>
+      <guid isPermaLink="false">project/one_line_installer#3601407</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Mon, 07 Dec 2026 13:03:51 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 22 files, +902/−230 · bats +454/−32 · sh +312/−113 · md +133/−85 · json +3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/one_line_installer/-/commit/02d58c781faea036dba9f69bb669b04a8e9ff98f"&gt;02d58c7&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/one_line_installer/-/work_items/3601407"&gt;#3601407&lt;/a&gt; · 1 contributor · 19 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;When a repository ships several installer configs, the picker can now list them under headings. A config sets an optional &lt;code&gt;group&lt;/code&gt; string, and configs that share it appear together under that heading. Configs with no &lt;code&gt;group&lt;/code&gt; come last under an &lt;code&gt;Other&lt;/code&gt; heading. Rows now show only the label, so the &lt;code&gt;(name)&lt;/code&gt; suffix that used to follow a label is gone. A config set that uses no &lt;code&gt;group&lt;/code&gt; shows the same plain list as before, without headings. Nothing about how a config is built changes.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; New optional top-level &lt;code&gt;group&lt;/code&gt; key in &lt;code&gt;.drupalaibp/*.json&lt;/code&gt; and in &lt;code&gt;remote-configs.json&lt;/code&gt; entries, controlling the picker heading.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;select_grouped&lt;/code&gt; menu function (reads &lt;code&gt;MENU_GROUPS&lt;/code&gt;) alongside &lt;code&gt;select_one&lt;/code&gt; and &lt;code&gt;select_many&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;group&lt;/code&gt; is read by &lt;code&gt;_config_picker_meta&lt;/code&gt; and by &lt;code&gt;_remote_configs_read&lt;/code&gt;, so local configs and &lt;code&gt;remote-configs.json&lt;/code&gt; entries share the same semantics. It is added to &lt;code&gt;DRUPALAIBP_KNOWN_KEYS&lt;/code&gt;, so it raises no unknown-key warning. An empty or whitespace-only value counts as no group.&lt;/p&gt;
+&lt;p&gt;Ordering is done by two helpers. &lt;code&gt;_select_config_group_ranks&lt;/code&gt; numbers groups in the order they are first met when configs are walked by &lt;code&gt;weight&lt;/code&gt;, then file name. So the group holding the lowest-weight config comes first. Ungrouped configs, and configs whose group is literally &lt;code&gt;Other&lt;/code&gt;, get a rank above every real group. &lt;code&gt;_select_config_sort&lt;/code&gt; then sorts by rank, then &lt;code&gt;weight&lt;/code&gt;, then file name.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;select_config&lt;/code&gt; now prompts through the new &lt;code&gt;src/lib/core/select_grouped.sh&lt;/code&gt;. It takes the options plus a &lt;code&gt;MENU_GROUPS&lt;/code&gt; array and returns &lt;code&gt;MENU_INDEX&lt;/code&gt; as a 0-based option index, so selection mapping is unchanged. Headings and blank separator lines are painted rows that the cursor skips. The scroll window, repaint height and &amp;quot;N more&amp;quot; counts are computed from rows. With no grouped option it hands over to &lt;code&gt;select_one&lt;/code&gt;. The detail-panel helpers &lt;code&gt;_menu_detail_rows&lt;/code&gt; and &lt;code&gt;_menu_paint_details&lt;/code&gt; were split out so both menus share them.&lt;/p&gt;
+&lt;p&gt;Because the row no longer shows the file name, a row whose label differs from its name gets &lt;code&gt;Skip this picker with --config &amp;lt;name&amp;gt;.&lt;/code&gt; appended to its detail text. &lt;code&gt;--config&lt;/code&gt; still takes the file name, not the label. The issue also proposed a &lt;code&gt;title&lt;/code&gt; field, but the shipped code kept &lt;code&gt;label&lt;/code&gt;. The docs describe &lt;code&gt;group&lt;/code&gt; in &lt;code&gt;docs/drupalaibp-json.md&lt;/code&gt;, and the &lt;code&gt;docs/examples/multi-config&lt;/code&gt; example was updated to use it. The diff I received was partial, so &lt;code&gt;select_config.sh&lt;/code&gt; was read only through the bundled copy of it.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Add &lt;code&gt;group&lt;/code&gt; to configs that should share a heading:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-jsonc"&gt;{
+  &amp;quot;group&amp;quot;: &amp;quot;Recommended&amp;quot;,
+  &amp;quot;weight&amp;quot;: -10,
+  &amp;quot;label&amp;quot;: &amp;quot;Minimal&amp;quot;
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;code&gt;remote-configs.json&lt;/code&gt; entries accept it too:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-jsonc"&gt;{ &amp;quot;repo&amp;quot;: &amp;quot;https://git.drupalcode.org/project/some_project&amp;quot;, &amp;quot;config&amp;quot;: &amp;quot;minimal&amp;quot;, &amp;quot;group&amp;quot;: &amp;quot;Recommended&amp;quot; }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: September 1, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 7, 2026 (3 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
+&lt;li&gt;lbesenyei (Brainsum)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;li&gt;alex ua (Zivtech)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586091: Disable an agent when a module removes one of its tools, and refuse to run disabled agents</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586091.md</link>
+      <guid isPermaLink="false">project/ai_agents#3586091</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Mon, 07 Dec 2026 12:11:30 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 19 files, +1580/−23 · php +1500/−23 · md +69 · yml +11&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/commit/c42f0ef53693a152ed6f3d9a65bed212a0dc99dd"&gt;c42f0ef&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/work_items/3586091"&gt;#3586091&lt;/a&gt; · 1 contributor · 14 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;AI agents can now be enabled and disabled. When you uninstall a module that provides one of an agent's tools, the agent is kept, loses that tool, and is disabled with a logged warning that names the agent, the module and the removed tools. This stops an agent from running without a tool it depends on and looping until &lt;code&gt;max_loops&lt;/code&gt; on every run. Review the agent and enable it again. The agent form has a new &lt;strong&gt;Enabled&lt;/strong&gt; checkbox, and the agent list has an &lt;strong&gt;Enabled&lt;/strong&gt; column with &lt;strong&gt;Enable&lt;/strong&gt; and &lt;strong&gt;Disable&lt;/strong&gt; operations. A disabled agent refuses to run. When another agent calls it as a tool, the caller receives the error message as the tool result.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; &lt;code&gt;status&lt;/code&gt; is now an entity key of &lt;code&gt;ai_agent&lt;/code&gt;; stored config is unchanged. Agents and agent overrides gain module dependencies for all their tools, added by &lt;code&gt;ai_agents_post_update_tool_dependencies()&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;Drupal\ai_agents\Exception\AgentDisabledException&lt;/code&gt;, thrown by &lt;code&gt;AiAgentEntityWrapper::determineSolvability()&lt;/code&gt;, &lt;code&gt;solve()&lt;/code&gt; and &lt;code&gt;answerQuestion()&lt;/code&gt; for a disabled agent.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;AiAgent&lt;/code&gt; adds &lt;code&gt;status&lt;/code&gt; to its &lt;code&gt;entity_keys&lt;/code&gt;. &lt;code&gt;AiAgent::onDependencyRemoval()&lt;/code&gt; now removes tools of the uninstalled modules from &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;tool_settings&lt;/code&gt;, &lt;code&gt;tool_usage_limits&lt;/code&gt; and &lt;code&gt;default_information_tools&lt;/code&gt;. It sets the status to FALSE when a removed tool was in use: a tool with a truthy &lt;code&gt;tools&lt;/code&gt; entry, a tool with settings, or a default information tool. Losing only an AI provider or short term memory module does not disable the agent. The warning is logged in &lt;code&gt;postSave()&lt;/code&gt; and not in &lt;code&gt;onDependencyRemoval()&lt;/code&gt;, because core also calls that method on a copy of the agent for the uninstall confirmation page.&lt;/p&gt;
+&lt;p&gt;The shipped commit also contains the dependency work from &lt;a href="https://www.drupal.org/node/3586090"&gt;#3586090&lt;/a&gt;. The new internal &lt;code&gt;ToolDependencyTrait&lt;/code&gt; is used by &lt;code&gt;AiAgent&lt;/code&gt; and &lt;code&gt;AiAgentOverride&lt;/code&gt;, so both depend on the modules of all their tools, including default information tools and tools with settings. &lt;code&gt;AiAgentOverride::onDependencyRemoval()&lt;/code&gt; removes &lt;code&gt;tools_add&lt;/code&gt; and &lt;code&gt;tool_settings&lt;/code&gt; entries but keeps &lt;code&gt;tools_remove&lt;/code&gt; and &lt;code&gt;tool_usage_limits&lt;/code&gt;. It returns FALSE when the parent agent is missing and &lt;code&gt;shouldFailIfParentMissing()&lt;/code&gt; is true, so core deletes that override instead of the uninstall failing.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiAgentEntityWrapper::ensureEnabled()&lt;/code&gt; throws &lt;code&gt;AgentDisabledException&lt;/code&gt; at the start of &lt;code&gt;determineSolvability()&lt;/code&gt;, &lt;code&gt;solve()&lt;/code&gt; and &lt;code&gt;answerQuestion()&lt;/code&gt;, before any events fire or providers are called. &lt;code&gt;AiAgentManager::createInstance()&lt;/code&gt; does not check status, so forms, lists and explorers still work, and disabled agents stay in the plugin definitions. &lt;code&gt;AiAgentWrapper&lt;/code&gt; catches the exception and sets the message as its output. Enable and disable routes (&lt;code&gt;entity.ai_agent.enable&lt;/code&gt;/&lt;code&gt;disable&lt;/code&gt;) are added by &lt;code&gt;AiAgentStatusRouteSubscriber&lt;/code&gt; and &lt;code&gt;AiAgentStatusController&lt;/code&gt;, only when Modeler API has not already added routes with those names. &lt;code&gt;ai_agents_entity_operation()&lt;/code&gt; adds the list operations.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Code that runs agents directly and wants to show a message instead of failing can catch the new exception, as in the updated docs:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;try {
+  $solution_type = $yourAgent-&amp;gt;determineSolvability();
+}
+catch (AgentDisabledException $e) {
+  $this-&amp;gt;messenger()-&amp;gt;addWarning($e-&amp;gt;getMessage());
+  return;
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Run database updates: &lt;code&gt;ai_agents_post_update_tool_dependencies()&lt;/code&gt; resaves agents and overrides to add the tool module dependencies.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 1, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 7, 2026 (6 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586089: Turn on next major (Drupal 12) testing by default in CI</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586089.md</link>
+      <guid isPermaLink="false">project/ai_agents#3586089</guid>
+      <category>Site owners</category>
+      <pubDate>Mon, 07 Dec 2026 11:10:33 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Major task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 12 files, +31/−18 · yml +29/−8 · json +1/−1 · php +1/−9&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/commit/0c43437d4587ca23d5caf3853bd29387bbc34ed2"&gt;0c43437&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/work_items/3586089"&gt;#3586089&lt;/a&gt; · 1 contributor · 13 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;AI Agents (1.4.x) no longer declares Drupal 10 compatibility. All of its modules now require Drupal 11 or 12. The project's GitLab CI also starts running Drupal 12 (next major) test jobs, though those jobs are still allowed to fail for now.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Requirements:&lt;/strong&gt; Minimum Drupal core raised: &lt;code&gt;core_version_requirement&lt;/code&gt; and &lt;code&gt;composer.json&lt;/code&gt; now require &lt;code&gt;^11 || ^12&lt;/code&gt;, dropping Drupal 10.2/10.3.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;All &lt;code&gt;*.info.yml&lt;/code&gt; files (&lt;code&gt;ai_agents&lt;/code&gt;, &lt;code&gt;ai_agents_explorer&lt;/code&gt;, &lt;code&gt;ai_agents_extra&lt;/code&gt;, &lt;code&gt;ai_agents_extra_tools&lt;/code&gt;, &lt;code&gt;ai_agents_form_integration&lt;/code&gt; and the test module) change &lt;code&gt;core_version_requirement&lt;/code&gt; from &lt;code&gt;^10.3 || ^11 || ^12&lt;/code&gt; to &lt;code&gt;^11 || ^12&lt;/code&gt;. &lt;code&gt;composer.json&lt;/code&gt; changes &lt;code&gt;drupal/core&lt;/code&gt; from &lt;code&gt;^10.2 || ^11 || ^12&lt;/code&gt; to &lt;code&gt;^11 || ^12&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;In &lt;code&gt;.gitlab-ci.yml&lt;/code&gt;, &lt;code&gt;OPT_IN_TEST_PREVIOUS_MAJOR&lt;/code&gt; is set to 0, &lt;code&gt;OPT_IN_TEST_NEXT_MAJOR&lt;/code&gt; to 1, and &lt;code&gt;_AUTORUN_NEXT_MAJOR: 'push-and-mr'&lt;/code&gt; is added. The &lt;code&gt;composer (next major)&lt;/code&gt;, &lt;code&gt;phpstan (next major)&lt;/code&gt; and &lt;code&gt;phpunit (next major)&lt;/code&gt; jobs are defined with &lt;code&gt;allow_failure: true&lt;/code&gt;, which differs from the issue's proposal to make them blocking. The composer job sets &lt;code&gt;_LENIENT_ALLOW_LIST&lt;/code&gt; for dependencies without a Drupal 12 release and requires &lt;code&gt;drupal/ai:^1.6@beta&lt;/code&gt;. The phpunit job passes &lt;code&gt;--suppress-deprecations&lt;/code&gt; via &lt;code&gt;_RUNTESTS_EXTRA&lt;/code&gt;, with a @todo to remove it once Drupal 13 deprecations are fixed.&lt;/p&gt;
+&lt;p&gt;Tests are adjusted for PHPUnit 12: &lt;code&gt;ReflectionProperty::setAccessible()&lt;/code&gt; calls are removed, and &lt;code&gt;AiAgentStatusPollerServiceTest&lt;/code&gt; uses &lt;code&gt;createStub()&lt;/code&gt; instead of &lt;code&gt;createMock()&lt;/code&gt; for a mock without expectations.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Sites still on Drupal 10 cannot install this version and must remain on an earlier release or upgrade core to 11 first. Composer constraint is now:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-json"&gt;&amp;quot;drupal/core&amp;quot;: &amp;quot;^11 || ^12&amp;quot;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 30, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 7, 2026 (7 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;akhil babu (QED42)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586896: AI API Explorers ignore the Default Admin theme's dark mode</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586896.md</link>
+      <guid isPermaLink="false">project/ai#3586896</guid>
+      <category>Front-end developers</category>
+      <pubDate>Mon, 07 Dec 2026 10:44:44 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.6.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +47/−33 · css +47/−33&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/d68afb1bf013a024adca1d5dbc9387f4e13dd208"&gt;d68afb1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586896"&gt;#3586896&lt;/a&gt; · 1 contributor · 8 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The AI API Explorers now follow the Default Admin theme's colours, including dark mode. Before, with Default Admin in dark mode (or in Auto with a dark browser preference), explorer cards, search fields and filter pills stayed white on a dark page, and some titles were nearly unreadable. Gin and Claro behaviour is unchanged.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects front-end developers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Explorer CSS now reads Default Admin &lt;code&gt;--admin-color-*&lt;/code&gt; properties and the &lt;code&gt;.dark-mode&lt;/code&gt; class on &lt;code&gt;&amp;lt;html&amp;gt;&lt;/code&gt;, alongside the existing Gin &lt;code&gt;--gin-*&lt;/code&gt; and &lt;code&gt;.gin--dark-mode&lt;/code&gt; handling.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;modules/ai_api_explorer/css/explorer-ui.css&lt;/code&gt; defined its &lt;code&gt;--aie-*&lt;/code&gt; tokens from Gin's &lt;code&gt;--gin-*&lt;/code&gt; custom properties with light fallbacks. Default Admin defines no &lt;code&gt;--gin-*&lt;/code&gt; properties. It uses &lt;code&gt;--admin-*&lt;/code&gt; properties built with &lt;code&gt;light-dark()&lt;/code&gt; and puts a &lt;code&gt;dark-mode&lt;/code&gt; class on &lt;code&gt;&amp;lt;html&amp;gt;&lt;/code&gt;. So every token fell back to its light value.&lt;/p&gt;
+&lt;p&gt;Each token now chains &lt;code&gt;var(--gin-*, var(--admin-color-*, &amp;lt;light fallback&amp;gt;))&lt;/code&gt;, for example &lt;code&gt;--aie-bg&lt;/code&gt; uses &lt;code&gt;--admin-color-bg&lt;/code&gt; and &lt;code&gt;--aie-primary&lt;/code&gt; uses &lt;code&gt;--admin-color-primary&lt;/code&gt;. Shadows use &lt;code&gt;--admin-shadow-1&lt;/code&gt; and &lt;code&gt;--admin-shadow-2&lt;/code&gt;. The Gin-only dark-mode selectors (&lt;code&gt;.gin--dark-mode ...&lt;/code&gt;) gained a &lt;code&gt;.dark-mode ...&lt;/code&gt; counterpart in the muted-text override and in the other explorer stylesheets that had dark-mode rules (&lt;code&gt;.aie-checker&lt;/code&gt;, &lt;code&gt;.ai-three-info&lt;/code&gt;, &lt;code&gt;.ai-left-side&lt;/code&gt;, &lt;code&gt;.ai-code-wrapper&lt;/code&gt;, &lt;code&gt;.aie-text-to-image__skeleton::before&lt;/code&gt;). A new rule colours &lt;code&gt;.aie-setup__alternative a&lt;/code&gt; with &lt;code&gt;--aie-primary-text&lt;/code&gt;, because the theme's link colour can fall below 4.5:1 contrast on the tint.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 19, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 7, 2026 (17 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;robloach (Kalamuna)&lt;/li&gt;
+&lt;li&gt;cadence96 (SeeD EM)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3560073: Syntax error for "new Collection" in generateConstraints</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3560073.md</link>
+      <guid isPermaLink="false">project/ai#3560073</guid>
+      <pubDate>Mon, 07 Dec 2026 08:41:58 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +6/−4 · php +6/−4&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3560073"&gt;#3560073&lt;/a&gt; · 2 contributors · 8 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 2 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;On Drupal 11.3, validating AI provider configuration could fail because Symfony's &lt;code&gt;Collection&lt;/code&gt; constraint now has a more specific constructor. The AI module now builds that constraint in a way that works with the new constructor, so provider validation works again on 11.3 and still works on older versions.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;AiProviderValidator::generateConstraints()&lt;/code&gt; called &lt;code&gt;new Collection(['fields' =&amp;gt; ..., 'allowExtraFields' =&amp;gt; FALSE])&lt;/code&gt;, which passes a single array as the first argument. The 11.3 &lt;code&gt;Collection::__construct()&lt;/code&gt; takes &lt;code&gt;$fields&lt;/code&gt;, &lt;code&gt;$groups&lt;/code&gt;, &lt;code&gt;$payload&lt;/code&gt;, &lt;code&gt;$allowExtraFields&lt;/code&gt; and others as separate parameters. The MR changes the call to positional arguments: &lt;code&gt;new Collection($fields + $this-&amp;gt;extraConstraints, NULL, NULL, FALSE)&lt;/code&gt;. Positional arguments were chosen over named arguments because the module still supports older Drupal and PHP versions. The MR was opened against 1.2.x; the reporter noted the same fix should apply to the other branches.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 26, 2025&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;jurgenhaas (LakeDrops)&lt;/li&gt;
+&lt;li&gt;harivansh (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3549312: Graceful error handling when an AI Provider is not setup correctly</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3549312.md</link>
+      <guid isPermaLink="false">project/ai#3549312</guid>
+      <pubDate>Mon, 07 Dec 2026 08:28:16 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +13/−2 · php +13/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3549312"&gt;#3549312&lt;/a&gt; · 3 contributors · 19 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 4&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 3 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;A single AI provider that is not set up correctly, for example the Gemini provider with no API key, could crash pages that list configured models, including the Search API server creation page. The error is now caught and logged, the broken provider simply contributes no models, and the rest of the page keeps working so other servers can still be created and saved.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The change is in &lt;code&gt;ProviderProxy&lt;/code&gt; (&lt;code&gt;src/Plugin/ProviderProxy.php&lt;/code&gt;). The &lt;code&gt;getConfiguredModels&lt;/code&gt; branch of the proxied method call is wrapped in &lt;code&gt;try&lt;/code&gt;/&lt;code&gt;catch (\Throwable)&lt;/code&gt;. On failure it logs an error to the &lt;code&gt;ai&lt;/code&gt; channel via &lt;code&gt;$this-&amp;gt;loggerFactory&lt;/code&gt;, including the provider plugin ID and the exception message, and returns an empty array instead of letting the exception propagate. Because the catch is in the proxy, it applies to every caller of &lt;code&gt;getConfiguredModels()&lt;/code&gt; on any provider, not only Search API. The diff also re-indents the following &lt;code&gt;getApiDefinition&lt;/code&gt; comment. The MR is still a proposal and no commit had landed when this was written; a comment says the fix is planned for the 1.2.1 release.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: September 29, 2025&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;gxleano (Factorial.io)&lt;/li&gt;
+&lt;li&gt;scott_euser (Soapbox)&lt;/li&gt;
+&lt;li&gt;bharat.kelotra&lt;/li&gt;
+&lt;li&gt;cadence96 (SeeD EM)&lt;/li&gt;
+&lt;li&gt;davidbp (1xINTERNET)&lt;/li&gt;
+&lt;li&gt;csakiistvan (1xINTERNET)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3553398: Move AI Agents Entity to AI Core and create a better structure</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3553398.md</link>
+      <guid isPermaLink="false">project/ai#3553398</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Mon, 07 Dec 2026 08:12:38 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.0.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 16 files, +2755/−0 · php +2587 · yml +168&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3553398"&gt;#3553398&lt;/a&gt; · 5 contributors · 16 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 5 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;This merge request proposes moving the AI Agent configuration entity from the AI Agents module into AI Core, so the &lt;code&gt;ai&lt;/code&gt; module alone owns agents. It also moves the admin UI to &lt;code&gt;/admin/config/ai/agents&lt;/code&gt; and gives agents a single, cleaner config structure for their tools. An update hook converts existing agents to the new structure and uninstalls the AI Agents module. No commits had landed when this was summarized, and a maintainer comment in the thread says work was on hold while the AI and agents direction is reconsidered, so treat all of this as a proposal that may change.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Database update:&lt;/strong&gt; &lt;code&gt;ai_update_10309()&lt;/code&gt; migrates agents, uninstalls &lt;code&gt;ai_agents&lt;/code&gt; and recreates agents in the &lt;code&gt;ai&lt;/code&gt; module.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; Agent config gets a new schema (&lt;code&gt;ai.ai_agent.*&lt;/code&gt;, &lt;code&gt;ai.tool_settings&lt;/code&gt;) with tools stored as a list under &lt;code&gt;tools&lt;/code&gt; with &lt;code&gt;tool_id&lt;/code&gt;, &lt;code&gt;provider&lt;/code&gt;, &lt;code&gt;active&lt;/code&gt; and &lt;code&gt;tool_settings&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Permission change:&lt;/strong&gt; New &lt;code&gt;administer ai_agent&lt;/code&gt; permission in &lt;code&gt;ai&lt;/code&gt;; roles with &lt;code&gt;administer ai agent&lt;/code&gt; are granted it by &lt;code&gt;ai_update_10309()&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;ai_agent&lt;/code&gt; config entity (&lt;code&gt;Drupal\ai\Entity\AiAgent&lt;/code&gt;, &lt;code&gt;AiAgentInterface&lt;/code&gt;), &lt;code&gt;AgentToolCollection&lt;/code&gt;, &lt;code&gt;ToolPropertyOverrideCollection&lt;/code&gt; and &lt;code&gt;AiAgentTool&lt;/code&gt;, &lt;code&gt;AiAgentToolConfig&lt;/code&gt;, &lt;code&gt;AiAgentToolPropertyOverride&lt;/code&gt; DTOs in the &lt;code&gt;ai&lt;/code&gt; module.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The MR adds &lt;code&gt;Drupal\ai\Entity\AiAgent&lt;/code&gt; (config prefix &lt;code&gt;ai_agent&lt;/code&gt;) with a list builder, add/edit form (&lt;code&gt;AiAgentForm&lt;/code&gt;), delete form, and &lt;code&gt;AdminHtmlRouteProvider&lt;/code&gt; routes. It also adds a menu link, a local action and the &lt;code&gt;administer ai_agent&lt;/code&gt; permission. Config schema is in &lt;code&gt;ai.ai_agent.*&lt;/code&gt; plus &lt;code&gt;ai.tool_settings&lt;/code&gt; and &lt;code&gt;ai.tool_property_strings&lt;/code&gt;. Tools now live only under the &lt;code&gt;tools&lt;/code&gt; key as a sequence of &lt;code&gt;tool_id&lt;/code&gt;, &lt;code&gt;provider&lt;/code&gt;, &lt;code&gt;active&lt;/code&gt; and &lt;code&gt;tool_settings&lt;/code&gt; (&lt;code&gt;description_override&lt;/code&gt;, &lt;code&gt;require_usage&lt;/code&gt;, &lt;code&gt;use_artifact_storage&lt;/code&gt;, &lt;code&gt;return_directly&lt;/code&gt;, &lt;code&gt;progress_message&lt;/code&gt;, &lt;code&gt;property_overrides&lt;/code&gt;). The old split between &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;tool_settings&lt;/code&gt; and &lt;code&gt;tool_usage_limits&lt;/code&gt; is gone.&lt;/p&gt;
+&lt;p&gt;In code, tools are modelled by the DTOs &lt;code&gt;AiAgentTool&lt;/code&gt;, &lt;code&gt;AiAgentToolConfig&lt;/code&gt; and &lt;code&gt;AiAgentToolPropertyOverride&lt;/code&gt;, held in &lt;code&gt;AgentToolCollection&lt;/code&gt; and &lt;code&gt;ToolPropertyOverrideCollection&lt;/code&gt; (both implement the new &lt;code&gt;CollectionInterface&lt;/code&gt;). &lt;code&gt;AgentToolCollection&lt;/code&gt; keys tools by &lt;code&gt;provider:tool_id&lt;/code&gt;, with bare &lt;code&gt;tool_id&lt;/code&gt; lookups kept for backwards compatibility when unambiguous. The goal of multiple instances of the same tool plugin is not delivered here. A review comment says it is still blocked by the selection widget and storage model and is handled in ai_agents &lt;a href="https://www.drupal.org/node/3552038"&gt;#3552038&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;ai_update_10309()&lt;/code&gt; grants &lt;code&gt;administer ai_agent&lt;/code&gt; to roles that have &lt;code&gt;administer ai agent&lt;/code&gt;. If &lt;code&gt;ai_agents&lt;/code&gt; is installed, it loads all agents into memory, uninstalls &lt;code&gt;ai_agents&lt;/code&gt; without auto-uninstalling dependents (a &lt;code&gt;ModuleUninstallValidatorException&lt;/code&gt; becomes a warning), flushes caches, installs the &lt;code&gt;ai_agent&lt;/code&gt; entity type if missing, and recreates each agent with the new tools structure. It then runs &lt;code&gt;ConfigEntityUpdater&lt;/code&gt; to convert any remaining agents still using the old &lt;code&gt;provider:tool_id =&amp;gt; TRUE&lt;/code&gt; format, via the helper &lt;code&gt;_ai_update_10307_build_tools_collection()&lt;/code&gt;, which accepts both &lt;code&gt;use_artifact_storage&lt;/code&gt; and legacy &lt;code&gt;use_artifacts&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Sites with the AI Agents module installed get the migration by running updates:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;drush updatedb -y
+drush cr
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;code&gt;ai_update_10309()&lt;/code&gt; migrates agents and tries to uninstall &lt;code&gt;ai_agents&lt;/code&gt;. If another module depends on it, the uninstall is skipped with a warning and must be resolved manually. Custom code or config that reads the old &lt;code&gt;tool_settings&lt;/code&gt; or &lt;code&gt;tool_usage_limits&lt;/code&gt; keys, or the old tools map, needs to use the new &lt;code&gt;tools&lt;/code&gt; list.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 20, 2025&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;harivansh (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;scott falconer (Acquia)&lt;/li&gt;
+&lt;li&gt;jibran&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3528949: Make AI API Explorer have chat history</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3528949.md</link>
+      <guid isPermaLink="false">project/ai#3528949</guid>
+      <pubDate>Mon, 07 Dec 2026 07:56:06 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.0.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +76/−38 · php +62/−36 · yml +14/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3528949"&gt;#3528949&lt;/a&gt; · 4 contributors · 17 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 6&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 4 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The Chat explorer in AI API Explorer now uses the &lt;code&gt;chat_history&lt;/code&gt; form element in place of the single Role and Message fields. You can build a multi-message conversation with different roles, add assistant tool calls, and add tool result messages, then send it all to the provider. The system message field is unchanged. An uploaded image is attached to the last user message.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;ChatGenerator::buildForm()&lt;/code&gt; in &lt;code&gt;ai_api_explorer&lt;/code&gt; drops the &lt;code&gt;role_1&lt;/code&gt; and &lt;code&gt;message_1&lt;/code&gt; fields and adds a &lt;code&gt;chat_history&lt;/code&gt; element (inside a &lt;code&gt;details&lt;/code&gt; wrapper named 'Chat History') under &lt;code&gt;$form['left']['prompts']['history']['chat']&lt;/code&gt;, with one default user message. In the submit handler, each entry of &lt;code&gt;$values['chat']&lt;/code&gt; is turned into a &lt;code&gt;ChatMessage&lt;/code&gt;. Entries that are not arrays are skipped, because the element's 'add more' buttons also show up in the form values. Tool calls become &lt;code&gt;ToolsFunctionOutput&lt;/code&gt; objects built from the tool's &lt;code&gt;normalize()&lt;/code&gt; output, the &lt;code&gt;tool_call_id&lt;/code&gt; and the JSON-decoded &lt;code&gt;function_input&lt;/code&gt;, and are set with &lt;code&gt;setTools()&lt;/code&gt;. For the &lt;code&gt;tool&lt;/code&gt; role, &lt;code&gt;tool_call_id_reference&lt;/code&gt; is passed to &lt;code&gt;setToolsId()&lt;/code&gt;. The &lt;code&gt;image_1&lt;/code&gt; upload is attached with &lt;code&gt;setImage()&lt;/code&gt; to the last message whose role is &lt;code&gt;user&lt;/code&gt;. The old per-index image handling is removed.&lt;/p&gt;
+&lt;p&gt;The MR also moves the &lt;code&gt;chat-message&lt;/code&gt; class in &lt;code&gt;ChatHistory&lt;/code&gt; from the container's &lt;code&gt;class&lt;/code&gt; attribute into the item's class list. &lt;code&gt;ChatExplorerTest&lt;/code&gt; and its recorded fixture are updated to fill &lt;code&gt;chat[0][content]&lt;/code&gt; and so on, and to send a three-message history. This is still an open MR proposal. A comment on it notes that CSS fixes are needed for the element to display correctly in the explorer.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: June 7, 2025&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;prashant.c (QED42)&lt;/li&gt;
+&lt;li&gt;akhil babu (QED42)&lt;/li&gt;
+&lt;li&gt;b_sharpe (ImageX)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3519474: AI API Explorer: Add supported file types extensions for Speech-To-Text Generation Explorer</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3519474.md</link>
+      <guid isPermaLink="false">project/ai#3519474</guid>
+      <category>Module maintainers</category>
+      <pubDate>Mon, 07 Dec 2026 07:45:03 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +294/−40 · php +294/−40&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3519474"&gt;#3519474&lt;/a&gt; · 8 contributors · 17 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 8&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 8 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The AI API Explorer upload fields (Speech to Text, Speech to Speech, Audio to Audio, Image and Audio to Video, Image Classification, Embeddings, Chat) now tell you which file types are allowed and check the upload before calling the provider. Previously, uploading an unsupported file such as a PNG in the Speech to Text explorer sent it to the provider and showed the provider's format error. Now you get a validation message in the response area. Audio uploads are limited to MP3, images to JPG, JPEG and PNG. The merge request proposal is not yet committed.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;AiApiExplorerPluginBase&lt;/code&gt; gains protected &lt;code&gt;validateUploadedFile()&lt;/code&gt;, &lt;code&gt;isValidFile()&lt;/code&gt;, &lt;code&gt;getDefaultMimeTypes()&lt;/code&gt;, &lt;code&gt;getDefaultExtensions()&lt;/code&gt; and &lt;code&gt;setFileValidationError()&lt;/code&gt; for explorer plugins with file uploads.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The old fields used &lt;code&gt;#accept&lt;/code&gt;, which is not a valid property for &lt;code&gt;#type =&amp;gt; file&lt;/code&gt;, so nothing restricted the browser file dialog. The MR switches to &lt;code&gt;'#attributes' =&amp;gt; ['accept' =&amp;gt; '.mp3']&lt;/code&gt; (or &lt;code&gt;.jpg, .jpeg, .png&lt;/code&gt;) and appends the allowed types to each field &lt;code&gt;#description&lt;/code&gt;. Drupal only enforces file types on &lt;code&gt;managed_file&lt;/code&gt; elements, so validation is done manually in &lt;code&gt;getResponse()&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiApiExplorerPluginBase::validateUploadedFile()&lt;/code&gt; reads the raw upload from &lt;code&gt;$this-&amp;gt;getRequest()-&amp;gt;files-&amp;gt;get('files')&lt;/code&gt;. It checks for upload errors and empty files, then requires both the MIME type and the lowercase extension to match. Defaults come from &lt;code&gt;DEFAULT_AUDIO_MIME_TYPES&lt;/code&gt;, &lt;code&gt;DEFAULT_IMAGE_MIME_TYPES&lt;/code&gt; and &lt;code&gt;getDefaultExtensions()&lt;/code&gt;, and can be overridden via arguments. Parameters include &lt;code&gt;file_type&lt;/code&gt;, &lt;code&gt;file_key&lt;/code&gt;, &lt;code&gt;required&lt;/code&gt; and &lt;code&gt;response_position&lt;/code&gt;. On failure &lt;code&gt;setFileValidationError()&lt;/code&gt; writes an error message into the &lt;code&gt;right&lt;/code&gt; (or &lt;code&gt;middle&lt;/code&gt;, used by the Chat explorer) response area and &lt;code&gt;getResponse()&lt;/code&gt; returns early. Image fields in Embeddings, Image Classification and Chat are validated with &lt;code&gt;required: FALSE&lt;/code&gt;. The required-file message hardcodes &amp;quot;Please select an MP3 file&amp;quot;, which is misleading for image fields marked required (Image and Audio to Video). Note the original issue proposed listing formats like flac, m4a and wav, but the MR restricts to MP3 for compatibility across providers.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;SpeechToTextGenerator::getResponse()&lt;/code&gt; was flattened (the &lt;code&gt;!empty($file)&lt;/code&gt; wrapper removed), and its generated code example now builds an &lt;code&gt;AudioFile&lt;/code&gt; and &lt;code&gt;SpeechToTextInput&lt;/code&gt; instead of passing &lt;code&gt;$audio&lt;/code&gt; directly.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: April 16, 2025&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;mrdalesmith (FreelyGive)&lt;/li&gt;
+&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
+&lt;li&gt;ishani patel (QED42)&lt;/li&gt;
+&lt;li&gt;kanchan bhogade (QED42)&lt;/li&gt;
+&lt;li&gt;prashant.c (QED42)&lt;/li&gt;
+&lt;li&gt;kristen pol (Salsa Digital)&lt;/li&gt;
+&lt;li&gt;thamas (1xINTERNET)&lt;/li&gt;
+&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Collaboration&lt;/h3&gt;
+&lt;p&gt;Reviewer marcus_johansson found that the first version of the MR still let wrong files through, because Drupal only validates &lt;code&gt;managed_file&lt;/code&gt; elements, and that &lt;code&gt;#accept&lt;/code&gt; was the wrong property. He suggested manual validation and &lt;code&gt;#attributes['accept']&lt;/code&gt;. prabha1997 then added the accept attribute.&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3586890: Adopt Symfony AI v1.0.0-BETA1 and migrate test harness to `MockPlatformFactory`</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586890.md</link>
       <guid isPermaLink="false">project/ai#3586890</guid>
@@ -202,6 +689,41 @@ $platform = MockPlatformFactory::createPlatform(fn () =&amp;gt; new VectorResult
 </description>
     </item>
     <item>
+      <title>#3594947: Fix the empty model list and confusing text on the content review page set screens</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594947.md</link>
+      <guid isPermaLink="false">project/ai_eval#3594947</guid>
+      <category>Module maintainers</category>
+      <pubDate>Fri, 04 Dec 2026 10:14:19 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 26 files, +459/−51 · php +452/−51 · yml +7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/commit/034d13d89f14e9576e0f90f94f3efa7cbe1b7c7f"&gt;034d13d&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/work_items/3594947"&gt;#3594947&lt;/a&gt; · 1 contributor · 2 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;On the AI Eval content review page set screens, the Start form no longer reports that no models support chat with tools. Providers such as Anthropic now show up in the model list. Content review screens also use one 0 to 100 score scale for the pass score, the model comparison threshold and the disagreement judge score. Labels read &amp;quot;Should pass&amp;quot; and &amp;quot;Should fail&amp;quot; instead of &amp;quot;Accurate&amp;quot; and &amp;quot;Not accurate&amp;quot;. The model comparison shows rule and criterion labels instead of raw ids. Validation reports for content review judges drop the &amp;quot;no recorded criteria or expected facts&amp;quot; message and the &amp;quot;slightly different prompt&amp;quot; note. The two report links appear as separate buttons. Stored values and the label file format (&lt;code&gt;accurate&lt;/code&gt;, &lt;code&gt;not_accurate&lt;/code&gt;) are unchanged.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;#[AiEvalGrader]&lt;/code&gt; gains a &lt;code&gt;validation_context_supplied&lt;/code&gt; property (default FALSE), exposed in plugin definitions and on &lt;code&gt;JudgeValidationReport&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;ProviderModelOptions&lt;/code&gt; asked drupal/ai for &lt;code&gt;chat_with_tools&lt;/code&gt;, a pseudo operation type that &lt;code&gt;getSimpleProviderModelOptions()&lt;/code&gt; does not resolve. It now looks the type up in &lt;code&gt;PseudoOperationTypes::getDefaultPseudoOperationTypes()&lt;/code&gt; and passes the real &lt;code&gt;actual_type&lt;/code&gt; and capability &lt;code&gt;filter&lt;/code&gt;. The tests had hidden this by pre-filling the options cache. They now enable a new test provider module (&lt;code&gt;ai_eval_model_options_provider&lt;/code&gt;) and add &lt;code&gt;ProviderModelOptionsTest&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The new &lt;code&gt;validation_context_supplied&lt;/code&gt; attribute argument on &lt;code&gt;AiEvalGrader&lt;/code&gt; is set to TRUE on &lt;code&gt;ContentReviewCriterionGrader&lt;/code&gt;. &lt;code&gt;JudgeValidationRunner&lt;/code&gt; copies it onto &lt;code&gt;JudgeValidationReport::$validationContextSupplied&lt;/code&gt;. When it is set, &lt;code&gt;JudgeValidationReport&lt;/code&gt;, &lt;code&gt;ConfusionMatrix&lt;/code&gt; and &lt;code&gt;LengthCheck&lt;/code&gt; hide the missing-context and prompt warnings. &lt;code&gt;ValidationCompare::build()&lt;/code&gt; takes a new &lt;code&gt;$validationContextSupplied&lt;/code&gt; argument and splits the prompt note into its own paragraph. &lt;code&gt;DisagreementInspector::build()&lt;/code&gt; takes an optional &lt;code&gt;$scale&lt;/code&gt; and converts judge scores with &lt;code&gt;ScoreScale::fromComposite()&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;PageSetValidationForm&lt;/code&gt; reads the grader's declared range from &lt;code&gt;ai_eval.grader_scale_resolver&lt;/code&gt; (a new constructor argument). It shows the threshold on that range and converts it back with &lt;code&gt;ScoreScale::toComposite()&lt;/code&gt;, rounded to 2 decimals, before &lt;code&gt;PageSetValidation::start()&lt;/code&gt;. &lt;code&gt;PageSetController&lt;/code&gt; converts the stored threshold for display and resolves the rule and criterion labels through &lt;code&gt;ReviewRuleJudges::criterionLabel()&lt;/code&gt;. If the rule or criterion is gone, it falls back to the rule id and the criterion index. &lt;code&gt;PageSetController&lt;/code&gt; also takes a new constructor argument for the scale resolver. The label text change touches &lt;code&gt;PageLabel&lt;/code&gt;, &lt;code&gt;PageLabelForm&lt;/code&gt;, the upload form description and the page set tables.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 4, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 4, 2026&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3586090: Uninstalling a module that provides a tool deletes every agent that uses the tool</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586090.md</link>
       <guid isPermaLink="false">project/ai_agents#3586090</guid>
@@ -335,484 +857,6 @@ $platform = MockPlatformFactory::createPlatform(fn () =&amp;gt; new VectorResult
 &lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
 &lt;li&gt;kieran.cott (Reading Room)&lt;/li&gt;
 &lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3583132: An absent required map property has no constraint on its violation</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583132.md</link>
-      <guid isPermaLink="false">project/tool#3583132</guid>
-      <pubDate>Mon, 30 Nov 2026 21:17:44 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +17/−2 · php +17/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/commit/bd4c5fb2e21c779595421ba51540ede7e8e61052"&gt;bd4c5fb&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/work_items/3583132"&gt;#3583132&lt;/a&gt; · 1 contributor · 9 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;When a tool's map input leaves out a required property, the resulting &amp;quot;This property is required.&amp;quot; violation now carries a &lt;code&gt;NotNull&lt;/code&gt; constraint. Before, it carried none. Code that inspects the violation's constraint now gets the same answer whether the property is missing or explicitly set to &lt;code&gt;NULL&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;In &lt;code&gt;TypedInputsTrait::validateInputValue()&lt;/code&gt;, the map property loop builds the &amp;quot;This property is required.&amp;quot; &lt;code&gt;ConstraintViolation&lt;/code&gt; by hand when &lt;code&gt;array_key_exists()&lt;/code&gt; fails for a required property. That call passed no constraint, so &lt;code&gt;getConstraint()&lt;/code&gt; returned &lt;code&gt;NULL&lt;/code&gt;. It now passes &lt;code&gt;new NotNull()&lt;/code&gt; as the constraint argument, matching the violation produced for &lt;code&gt;['status' =&amp;gt; NULL]&lt;/code&gt;. This is the map-property counterpart of &lt;a href="https://www.drupal.org/node/3583097"&gt;#3583097&lt;/a&gt;, which did the same for a required input with no value.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;TypedOutputsTrait::validateOutputValue()&lt;/code&gt; is deliberately unchanged. Outputs already have &lt;code&gt;nullable&lt;/code&gt; (&lt;a href="https://www.drupal.org/node/3583043"&gt;#3583043&lt;/a&gt;), and an absent property that is required and nullable is not a &lt;code&gt;NotNull&lt;/code&gt; failure. What the violation should carry for a required nullable input property is left to &lt;a href="https://www.drupal.org/node/3583106"&gt;#3583106&lt;/a&gt;.&lt;/p&gt;
-&lt;p&gt;A new case, 'required map property that is absent', in &lt;code&gt;RebuiltViolationConstraintTest::failingInputs()&lt;/code&gt; asserts &lt;code&gt;NotNull&lt;/code&gt; on &lt;code&gt;subject.status&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 3, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (27 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
-&lt;li&gt;michaellander&lt;/li&gt;
-&lt;li&gt;cmoeser (Pare &amp;amp; Co)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3585965: Remove McpAuthorizationDeniedException before 2.0.0</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585965.md</link>
-      <guid isPermaLink="false">project/mcp_server#3585965</guid>
-      <category>Module maintainers</category>
-      <category>Site owners</category>
-      <pubDate>Mon, 30 Nov 2026 21:09:31 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +3/−49 · json +3 · php +0/−49&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/3e883f7fdb7fc2e50562a8baca92833556f136b1"&gt;3e883f7&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585965"&gt;#3585965&lt;/a&gt; · 1 contributor · 12 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The deprecated &lt;code&gt;McpAuthorizationDeniedException&lt;/code&gt; class is removed before the 2.0.0 release instead of lingering in the stable API until 3.0.0. Nothing in mcp_server throws or catches it, and mcp_server_oauth 1.0.0-alpha2 no longer uses it. Sites running mcp_server_oauth 1.0.0-alpha1 must now update it, because Composer will refuse the combination.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Requirements:&lt;/strong&gt; &lt;code&gt;composer.json&lt;/code&gt; now conflicts with &lt;code&gt;drupal/mcp_server_oauth&lt;/code&gt; below &lt;code&gt;1.0.0-alpha2&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;Drupal\mcp_server\Exception\McpAuthorizationDeniedException&lt;/code&gt; removed before 2.0.0 (was deprecated in 2.0.0-beta6, scheduled for 3.0.0).&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The class was deprecated in 2.0.0-beta6 (&lt;a href="https://www.drupal.org/node/3585933"&gt;#3585933&lt;/a&gt;). Thrown from a request event listener, it was caught by the SDK's per-message guard and returned as JSON-RPC &lt;code&gt;-32603&lt;/code&gt; inside an HTTP 200, so it could not actually deny a call. mcp_server_oauth 1.0.0-alpha2 replaced that approach with &lt;code&gt;ToolScopeMiddleware&lt;/code&gt;, which returns its own 401 or 403, leaving no remaining thrower. The commit deletes &lt;code&gt;src/Exception/McpAuthorizationDeniedException.php&lt;/code&gt; and adds &lt;code&gt;&amp;quot;conflict&amp;quot;: {&amp;quot;drupal/mcp_server_oauth&amp;quot;: &amp;quot;&amp;lt;1.0.0-alpha2&amp;quot;}&lt;/code&gt; to &lt;code&gt;composer.json&lt;/code&gt;. The diff shown contains only these two changes; the issue also proposed updating &lt;code&gt;ApiSurfaceTest::PUBLIC_API&lt;/code&gt;, the README and &lt;code&gt;.ai/kenkeep&lt;/code&gt; notes, which I did not verify in the diff.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Update mcp_server_oauth to 1.0.0-alpha2 or later. Custom code should deny requests by registering a PSR-15 middleware tagged &lt;code&gt;mcp_server.transport_middleware&lt;/code&gt; that returns the 401 or 403 response, rather than throwing the removed exception.&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-json"&gt;&amp;quot;conflict&amp;quot;: {
-  &amp;quot;drupal/mcp_server_oauth&amp;quot;: &amp;quot;&amp;lt;1.0.0-alpha2&amp;quot;
-}
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 10, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (20 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
-&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3583103: Let a method returning an ExecutableResult document its outputs in @return</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583103.md</link>
-      <guid isPermaLink="false">project/tool#3583103</guid>
-      <category>Module maintainers</category>
-      <pubDate>Mon, 30 Nov 2026 20:33:17 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 12 files, +390/−5 · php +355/−5 · md +30 · neon +5&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/commit/9fef150d8aa81c3fa5c56000f2d5adca2122c40b"&gt;9fef150&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/work_items/3583103"&gt;#3583103&lt;/a&gt; · 1 contributor · 24 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;A tool method that returns an &lt;code&gt;ExecutableResult&lt;/code&gt; (to set its own message or failure category) no longer has to declare every output by hand. It can document what it publishes in the &lt;code&gt;@return&lt;/code&gt; docblock, for example &lt;code&gt;ExecutableResult&amp;lt;array{year: int, albums: list&amp;lt;Album&amp;gt;}&amp;gt;&lt;/code&gt;, and the outputs are inferred the same way as from a plain return type. Value objects, enums and dates in the result are also normalized. Methods without the generic docblock behave as before.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;@return \Drupal\tool\ExecutableResult&amp;lt;T&amp;gt;&lt;/code&gt; docblock on &lt;code&gt;#[ToolMethod]&lt;/code&gt; methods infers outputs from T; &lt;code&gt;ExecutableResult&lt;/code&gt; gains &lt;code&gt;@template-covariant T = mixed&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;TypedMethodDescriber&lt;/code&gt; gets a &lt;code&gt;resultDocType()&lt;/code&gt; that reads the type argument from &lt;code&gt;@return&lt;/code&gt;. The class name before &lt;code&gt;&amp;lt;&lt;/code&gt; is not checked, since the native return type already pins it, so an import alias works. For an array shape, one output per key is built via &lt;code&gt;outputsFromShape()&lt;/code&gt;. Any other type becomes a single output named &lt;code&gt;result&lt;/code&gt; unless &lt;code&gt;#[ToolOutput]&lt;/code&gt; names it. &lt;code&gt;#[ToolOutput]&lt;/code&gt; still refines the outputs, including &lt;code&gt;members&lt;/code&gt;. Several &lt;code&gt;#[ToolOutput]&lt;/code&gt; attributes with a non-shape type argument throw &lt;code&gt;InvalidPluginDefinitionException&lt;/code&gt;. So do a space before &lt;code&gt;&amp;lt;&lt;/code&gt; and an unreadable type argument such as a missing &lt;code&gt;&amp;gt;&lt;/code&gt;. Without the docblock, the error for undeclared outputs now suggests the &lt;code&gt;ExecutableResult&amp;lt;array{name: type}&amp;gt;&lt;/code&gt; form.&lt;/p&gt;
-&lt;p&gt;At runtime a new &lt;code&gt;MethodSignature::$normalizesResult&lt;/code&gt; flag is set when the docblock is present. &lt;code&gt;TypedInvocationTrait::normalizeResult()&lt;/code&gt; then runs &lt;code&gt;ValueObject::normalize()&lt;/code&gt; over the declared output values, on failures too. It rebuilds the result with the same message, failure category and violations, and carries over cacheability via &lt;code&gt;withCacheableDependency()&lt;/code&gt;. Without the docblock the returned result is used as is. Returned values are still keyed by output name, and a key that is not a declared output only fails output validation when the tool runs. &lt;code&gt;docs/developers/tool-methods.md&lt;/code&gt; documents this, and &lt;code&gt;phpstan.neon&lt;/code&gt; ignores a &lt;code&gt;phpDoc.parseError&lt;/code&gt; for the deliberately broken &lt;code&gt;UnclosedResultFixture&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Optional. To drop hand-written outputs on a method returning an &lt;code&gt;ExecutableResult&lt;/code&gt;:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;/**
- * Lists the albums of a year.
- *
- * @return \Drupal\tool\ExecutableResult&amp;lt;array{year: int, albums: list&amp;lt;\Drupal\album\Album&amp;gt;}&amp;gt;
- *   The year and its albums.
- */
-#[ToolMethod(id: 'album.year', operation: ToolOperation::Read, permission: 'access content')]
-public function albumsOfYear(int $year): ExecutableResult {
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: October 14, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (1 month later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
-&lt;li&gt;alex ua (Zivtech)&lt;/li&gt;
-&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586755: Saving a context item or rendering context hangs the site for minutes when the tokenizer vocabulary cannot be downloaded</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586755.md</link>
-      <guid isPermaLink="false">project/ai_context#3586755</guid>
-      <category>Site owners</category>
-      <pubDate>Mon, 30 Nov 2026 19:26:50 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Critical bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +1132/−46 · php +1020/−25 · md +112/−21&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/812072a0713ebbf3f742ba7120418867d387dac2"&gt;812072a&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586755"&gt;#3586755&lt;/a&gt; · 1 contributor · 40 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Saving a context item or rendering context no longer hangs the site when the tokenizer cannot download its vocabulary file, for example on hosts where a firewall drops outbound HTTPS. Before, each download attempt waited about 60 seconds. A save could wait 120 seconds, and a render for an agent with a gpt-4o model could take about 23 minutes on every request, which could exhaust PHP workers and cause 502 or 504 errors site-wide. Now each attempt waits at most 5 seconds, a failure or fallback is remembered for 10 minutes, and the PHP warnings from the failed download are no longer shown to editors. The reason is kept in the &lt;code&gt;ai_context&lt;/code&gt; log warning.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; No new config. Behavior depends on &lt;code&gt;default_socket_timeout&lt;/code&gt;, temporarily lowered to 5 seconds during vocabulary loads.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The change is in &lt;code&gt;AiContextTokenEstimator&lt;/code&gt; (marked &lt;code&gt;@internal&lt;/code&gt;) and &lt;code&gt;AiContextRenderer&lt;/code&gt;. The vocabulary loader in &lt;code&gt;yethee/tiktoken&lt;/code&gt; calls &lt;code&gt;fopen()&lt;/code&gt; without a stream context, so &lt;code&gt;default_socket_timeout&lt;/code&gt; applies to each try. A new &lt;code&gt;loadModelQuietly()&lt;/code&gt; wraps every tokenizer model load: the estimator's own and the renderer's &lt;code&gt;TextChunker::setModel()&lt;/code&gt;. It installs an &lt;code&gt;E_WARNING&lt;/code&gt; error handler that keeps the first warning, passes other error levels to the previous handler, and restores everything in &lt;code&gt;finally&lt;/code&gt;. It also forces &lt;code&gt;E_WARNING&lt;/code&gt; into &lt;code&gt;error_reporting()&lt;/code&gt; during the call, and lowers &lt;code&gt;default_socket_timeout&lt;/code&gt; to &lt;code&gt;LOAD_SOCKET_TIMEOUT&lt;/code&gt; (5) when it is higher or unlimited. The kept warning is passed to &lt;code&gt;markTokenizerUnavailable()&lt;/code&gt;, which now takes an optional &lt;code&gt;$php_warning&lt;/code&gt; and adds it to the existing &lt;code&gt;ai_context&lt;/code&gt; log message.&lt;/p&gt;
-&lt;p&gt;The second problem was gpt-4o models when only the &lt;code&gt;cl100k_base&lt;/code&gt; file is cached. The AI tokenizer then falls back to &lt;code&gt;cl100k_base&lt;/code&gt; after a warning, no failure memo was written, and every later &lt;code&gt;setModel()&lt;/code&gt; retried the &lt;code&gt;o200k_base&lt;/code&gt; download. Now, when a load works after a PHP warning, the estimator remembers a fallback for 10 minutes in the service and in &lt;code&gt;cache.default&lt;/code&gt; (cache ID &lt;code&gt;ai_context:tokenizer_fallback:{model}&lt;/code&gt;). While the memo exists, &lt;code&gt;getEffectiveTokenizerModel()&lt;/code&gt; returns &lt;code&gt;FALLBACK_TOKENIZER_MODEL&lt;/code&gt; (&lt;code&gt;gpt-4&lt;/code&gt;, which uses &lt;code&gt;cl100k_base&lt;/code&gt;), and both the estimator and the renderer's text chunker use it. One warning is logged when the fallback starts. Counts saved during the fallback are exact &lt;code&gt;cl100k_base&lt;/code&gt; counts and no recount is queued. They are corrected on the next save after the memo expires or by a full recount such as &lt;code&gt;backfillAll()&lt;/code&gt;. The renderer caps its cache max-age at &lt;code&gt;UNAVAILABLE_CACHE_TTL&lt;/code&gt; while a fallback is active, as it already did when the tokenizer was unavailable. &lt;code&gt;drush cr&lt;/code&gt; clears the memos. Documentation (&lt;code&gt;debugging.md&lt;/code&gt;, &lt;code&gt;services.md&lt;/code&gt;) was updated.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;After updating, a site where &lt;code&gt;gpt-4o&lt;/code&gt; models are used and outbound HTTPS is blocked should copy both vocabulary files (&lt;code&gt;o200k_base&lt;/code&gt; and &lt;code&gt;cl100k_base&lt;/code&gt;) into the Drupal temp directory. On multi-node sites, set &lt;code&gt;$settings['file_temp_path']&lt;/code&gt; on every node and copy the files to each, or use a shared directory. Run &lt;code&gt;drush cr&lt;/code&gt; to end a remembered failure or fallback at once.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 18, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (11 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586859: The Fiber branch of OpenAiBasedProviderClientBase::chat() returns the stream object as raw output</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586859.md</link>
-      <guid isPermaLink="false">project/ai#3586859</guid>
-      <pubDate>Mon, 30 Nov 2026 09:54:06 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +155/−17 · php +155/−17&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/aef65df52f0b42bc8da29674c32a3adba9cf9641"&gt;aef65df&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586859"&gt;#3586859&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Chat calls made through OpenAI-based providers (OpenAI, amazee.io, Ollama, OpenAI compatible and others) while Drupal is handling a page or AJAX request returned an empty raw response (&lt;code&gt;{}&lt;/code&gt;), even though the same call from Drush or cron returned the full response. The raw output now contains the data the provider sent, so anything that displays or logs the raw response no longer sees an empty value inside a Fiber.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;Drupal core runs controllers inside a Fiber, so the Fiber branch of &lt;code&gt;OpenAiBasedProviderClientBase::chat()&lt;/code&gt; is taken for normal web requests. That branch streams the response, rebuilds it with &lt;code&gt;StreamedChatMessageIterator::reconstructChatOutput()&lt;/code&gt;, and previously passed the stream response object to &lt;code&gt;ChatOutput&lt;/code&gt; as the raw output. That object has no public data, so &lt;code&gt;getRawOutput()&lt;/code&gt; serialized to &lt;code&gt;{}&lt;/code&gt;. It now passes &lt;code&gt;$reconstructed-&amp;gt;getRawOutput()&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The raw output is still not the full provider response. The chunks' &lt;code&gt;toArray()&lt;/code&gt; data is merged with &lt;code&gt;array_merge()&lt;/code&gt;, so keys from later chunks overwrite earlier ones and the result is close to the last chunk. The new test &lt;code&gt;testFiberBranchKeepsTheRawResponse&lt;/code&gt; asserts exactly this merged array. Keeping the chunks as a list in &lt;code&gt;reconstructChatOutput()&lt;/code&gt; would also change streamed calls, and the issue leaves that for a separate step. The branch condition is unchanged; &lt;a href="https://www.drupal.org/node/3586457"&gt;#3586457&lt;/a&gt; touches the same branch.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 12, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (17 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;ahmad khader (Vardot)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586764: Allow provider configuration `constraints.options` to be keyed (stored value =&gt; label)</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586764.md</link>
-      <guid isPermaLink="false">project/ai#3586764</guid>
-      <category>Module maintainers</category>
-      <pubDate>Mon, 30 Nov 2026 09:07:57 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 17 files, +412/−11 · php +385/−11 · md +27&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/416d4a1cb10c8ecdb5aab1741f2867aa524c7ec0"&gt;416d4a1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586764"&gt;#3586764&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;AI providers can now define a select setting's &lt;code&gt;constraints.options&lt;/code&gt; as a keyed array, where the key is the stored value and the value is the label shown to editors. This suits settings like text-to-speech voices, where the API needs an opaque ID (e.g. &lt;code&gt;edmund_32&lt;/code&gt;) but editors should see a readable name. Plain lists such as &lt;code&gt;['alloy', 'ash']&lt;/code&gt; work exactly as before, so existing providers are unaffected until they opt in by returning keys.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;Drupal\ai\Utility\ConstraintOptionsUtility&lt;/code&gt; with &lt;code&gt;normalizeConstraintOptions()&lt;/code&gt; and &lt;code&gt;getAllowedValues()&lt;/code&gt;; &lt;code&gt;constraints.options&lt;/code&gt; may now be an associative array of stored value =&amp;gt; label.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;Previously each form call site did &lt;code&gt;array_combine($value, $value)&lt;/code&gt;, which discarded any keys and used the value as both stored value and label. The new &lt;code&gt;ConstraintOptionsUtility&lt;/code&gt; detects the format with &lt;code&gt;array_is_list()&lt;/code&gt;. &lt;code&gt;normalizeConstraintOptions()&lt;/code&gt; returns value =&amp;gt; label pairs for &lt;code&gt;#options&lt;/code&gt;. &lt;code&gt;getAllowedValues()&lt;/code&gt; returns the list of stored values (the keys for a keyed array). For keyed arrays with &lt;code&gt;string&lt;/code&gt; or empty type it casts keys back to strings, because PHP turns numeric string keys into integers.&lt;/p&gt;
-&lt;p&gt;The normalizer is used in &lt;code&gt;AiProviderConfiguration&lt;/code&gt;, &lt;code&gt;AiProviderFormHelper&lt;/code&gt; and both copies in the AI Automators &lt;code&gt;RuleBase&lt;/code&gt;. &lt;code&gt;AiProviderValidator&lt;/code&gt; now builds its &lt;code&gt;Choice&lt;/code&gt; constraint from &lt;code&gt;getAllowedValues()&lt;/code&gt;, so a label is rejected and the stored key is accepted. The AI API Explorer plugins (text to image, image to image, text to speech, speech to text, speech to speech, audio to audio) also read option values through &lt;code&gt;getAllowedValues()&lt;/code&gt;, so they match and send stored values rather than labels. The commit adds unit and kernel tests for the utility, the validator and the explorer plugins, and a &amp;quot;Select options&amp;quot; section in the provider docs. The docs state that &lt;code&gt;default&lt;/code&gt; must be one of the stored values.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Opt in by returning a keyed array from a provider's configuration:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;$configuration['voice']['constraints']['options'] = [
-  'edmund_32' =&amp;gt; 'Edmund (British, warm)',
-  'nova_07' =&amp;gt; 'Nova (American, bright)',
-];
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;The &lt;code&gt;default&lt;/code&gt; must be one of the keys. Contrib code that builds its own selects from &lt;code&gt;constraints.options&lt;/code&gt; and uses each value as both key and label should switch to &lt;code&gt;ConstraintOptionsUtility::normalizeConstraintOptions()&lt;/code&gt; for &lt;code&gt;#options&lt;/code&gt;, and to &lt;code&gt;ConstraintOptionsUtility::getAllowedValues()&lt;/code&gt; for stored values.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 29, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 30, 2026 (2 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586783: Uninstalling CCC deletes roles that have the permission to translate context items</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586783.md</link>
-      <guid isPermaLink="false">project/ai_context#3586783</guid>
-      <pubDate>Fri, 27 Nov 2026 23:15:51 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Critical bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +194/−9 · php +183/−9 · md +11&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/b7b81738b9b9ad6520af995dd3d3503346b1cc38"&gt;b7b8173&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586783"&gt;#3586783&lt;/a&gt; · 1 contributor · 14 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Uninstalling AI Context (CCC) used to delete every role whose only CCC-related permission was &lt;code&gt;translate ai_context_item&lt;/code&gt;, together with all its other permissions and its assignment to users. It could also log &amp;quot;Non-existent permission(s)&amp;quot; errors and leave stale workflow and Scheduler permissions on roles. Uninstall now strips these permissions from all roles first, so no role is deleted, the roles keep their unrelated permissions, and no error is logged.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;Cause: &lt;code&gt;ModuleInstaller::uninstall()&lt;/code&gt; removes the &lt;code&gt;ai_context_item&lt;/code&gt; bundle before the config cleanup runs, so content_translation no longer defines &lt;code&gt;translate ai_context_item&lt;/code&gt;. &lt;code&gt;Role::onDependencyRemoval()&lt;/code&gt; cannot remove an undefined permission, so core deleted roles that depended on &lt;code&gt;ai_context&lt;/code&gt; only through it. The old &lt;code&gt;hook_uninstall()&lt;/code&gt; also deleted &lt;code&gt;workflows.workflow.ai_context_editorial&lt;/code&gt; as raw config, so roles depending on the workflow were not updated.&lt;/p&gt;
-&lt;p&gt;The fix adds &lt;code&gt;_ai_context_uninstall_revoke_permissions()&lt;/code&gt; in &lt;code&gt;ai_context.install&lt;/code&gt;, called first in &lt;code&gt;ai_context_uninstall()&lt;/code&gt;. It loads all roles with &lt;code&gt;loadMultipleOverrideFree()&lt;/code&gt; and removes &lt;code&gt;translate ai_context_item&lt;/code&gt;, &lt;code&gt;schedule publishing of ai_context_item&lt;/code&gt;, &lt;code&gt;view scheduled ai_context_item&lt;/code&gt; and every &lt;code&gt;use ai_context_editorial transition *&lt;/code&gt; permission. It reads the stored &lt;code&gt;permissions&lt;/code&gt; value rather than &lt;code&gt;Role::getPermissions()&lt;/code&gt;, because the latter is empty for admin roles, so admin roles are cleaned too. The workflow is then deleted with &lt;code&gt;Workflow::load(...)?-&amp;gt;delete()&lt;/code&gt; instead of deleting raw config, so core updates config that depends on it. A new &amp;quot;hook_uninstall()&amp;quot; section in the module docs describes this. Kernel tests cover roles with only or with additional permissions, admin roles, a removed transition, a logger check for warnings, and a workflow without the enforced dependency.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 27, 2026 (3 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;shqshqnk (Specbee)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586038: Automated Drupal 12 compatibility fixes for ai_agents 1.4.x-dev</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586038.md</link>
-      <guid isPermaLink="false">project/ai_agents#3586038</guid>
-      <category>Site owners</category>
-      <pubDate>Fri, 27 Nov 2026 15:28:43 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 66 files, +138/−37 · php +130/−30 · yml +7/−6 · json +1/−1&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/commit/a58bc7d46f128f17ce104f75cea1427b2b26bfa1"&gt;a58bc7d&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/work_items/3586038"&gt;#3586038&lt;/a&gt; · 1 contributor · 16 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;AI Agents 1.4.x and its submodules now declare compatibility with Drupal 12 while still supporting Drupal 10.3 and 11. The change came from an automated Project Update Bot issue. It also fixes how constraints are passed to tool parameters so they keep working on Drupal 12.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Requirements:&lt;/strong&gt; All AI Agents submodules now allow &lt;code&gt;^12&lt;/code&gt; in &lt;code&gt;core_version_requirement&lt;/code&gt;, and &lt;code&gt;composer.json&lt;/code&gt; allows &lt;code&gt;drupal/core: ^10.2 || ^11 || ^12&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;Drupal 12 expects Symfony validator constraint options as a named array. The commit changes the &lt;code&gt;Choice&lt;/code&gt;, &lt;code&gt;AllowedValues&lt;/code&gt; and &lt;code&gt;ComplexToolItems&lt;/code&gt; constraints on &lt;code&gt;ContextDefinition&lt;/code&gt; attributes in the tool plugins to the named form, for example &lt;code&gt;'Choice' =&amp;gt; ['choices' =&amp;gt; [...]]&lt;/code&gt;, &lt;code&gt;'AllowedValues' =&amp;gt; ['choices' =&amp;gt; [...]]&lt;/code&gt; and &lt;code&gt;'ComplexToolItems' =&amp;gt; ['value' =&amp;gt; ...::class]&lt;/code&gt;. &lt;code&gt;AiAgentEntityWrapper&lt;/code&gt; does the same for constraints it adds at runtime: &lt;code&gt;FixedValue&lt;/code&gt; now gets &lt;code&gt;['value' =&amp;gt; $context_value]&lt;/code&gt; and &lt;code&gt;Choice&lt;/code&gt; gets &lt;code&gt;['choices' =&amp;gt; $values]&lt;/code&gt; for the &lt;code&gt;force_value&lt;/code&gt; and &lt;code&gt;only_allow&lt;/code&gt; tool limits.&lt;/p&gt;
-&lt;p&gt;The &lt;code&gt;ai_agents_explorer&lt;/code&gt; library also gains an explicit &lt;code&gt;core/drupalSettings&lt;/code&gt; dependency. The rest of the diff is test-only: &lt;code&gt;#[Group('ai_agents')]&lt;/code&gt; attributes, and &lt;code&gt;AiAgentOverrideKernelTest&lt;/code&gt; now sets &lt;code&gt;configSchemaCheckerExclusions&lt;/code&gt; in &lt;code&gt;setUp()&lt;/code&gt; because Drupal 12 types that parent property. A few assertions were loosened for output differences, such as the empty &lt;code&gt;{ }&lt;/code&gt; YAML formatting.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Custom tool plugins that pass constraint options as a bare list should use named options. This is the pattern the commit applies:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;constraints: [
-  'Choice' =&amp;gt; ['choices' =&amp;gt; [DRUPAL_REQUIRED, DRUPAL_OPTIONAL, DRUPAL_DISABLED]],
-],
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: June 10, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 27, 2026 (5 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;robloach (Kalamuna)&lt;/li&gt;
-&lt;li&gt;rajab natshah (Vardot)&lt;/li&gt;
-&lt;li&gt;gábor hojtsy (Acquia)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586913: Tools Explorer shows no argument fields for Tool API tools</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586913.md</link>
-      <guid isPermaLink="false">project/ai#3586913</guid>
-      <pubDate>Wed, 25 Nov 2026 15:09:24 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.6.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +126/−6 · php +117/−6 · yml +9&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/5998e3d1fcc92160e72c566e57829a89102f70f0"&gt;5998e3d&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586913"&gt;#3586913&lt;/a&gt; · 1 contributor · 12 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;On 1.6.x the Tools Explorer showed no argument fields for tools provided by Tool API, such as Tool Belt's &amp;quot;Log message&amp;quot;, so those tools could not be run with input. The explorer now shows and submits arguments for Tool API tools again, as it did on 1.5.x.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;ToolsExplorer::argumentElements()&lt;/code&gt; skipped every definition that was not a core &lt;code&gt;ContextDefinitionInterface&lt;/code&gt;, and Tool API tools describe input with &lt;code&gt;Drupal\tool\TypedData\InputDefinition&lt;/code&gt;, so all arguments were dropped. A new &lt;code&gt;ToolsExplorer::arguments()&lt;/code&gt; method now instantiates the tool through &lt;code&gt;functionCallPluginManager-&amp;gt;createInstance()&lt;/code&gt; and, if it is a &lt;code&gt;ContextAwarePluginInterface&lt;/code&gt;, uses &lt;code&gt;getContextDefinitions()&lt;/code&gt;, which gives the context definitions the tool adapts its own input definitions to. If the tool cannot be created (any &lt;code&gt;\Throwable&lt;/code&gt;), it falls back to the &lt;code&gt;context_definitions&lt;/code&gt; in the plugin definition. The result is filtered to &lt;code&gt;ContextDefinitionInterface&lt;/code&gt; instances and cached per tool ID in a private &lt;code&gt;$arguments&lt;/code&gt; property. &lt;code&gt;argumentElements()&lt;/code&gt;, &lt;code&gt;callValues()&lt;/code&gt; and the run submit handler now use this method instead of reading &lt;code&gt;context_definitions&lt;/code&gt; from the plugin definition.&lt;/p&gt;
-&lt;p&gt;A hidden test module &lt;code&gt;ai_api_explorer_tool_test&lt;/code&gt; provides an &lt;code&gt;ai_api_explorer_echo_text&lt;/code&gt; Tool API tool, and &lt;code&gt;ToolsExplorerTest::testToolApiArguments()&lt;/code&gt; covers it. The test is skipped when Tool API is missing or incompatible, including on Drupal 12.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 25, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 25, 2026&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;ajabhinavjha30 (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3594928: The run box: Cancel does nothing while a progress request is open, and a run where every question errored says "Run complete · 100%"</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594928.md</link>
-      <guid isPermaLink="false">project/ai_eval#3594928</guid>
-      <pubDate>Wed, 25 Nov 2026 07:31:00 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 35 files, +1418/−189 · php +1325/−185 · js +53/−4 · css +37 · md +3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/commit/86a8117c7a5726f650e3a777521a8529e9ba1ae8"&gt;86a8117&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/work_items/3594928"&gt;#3594928&lt;/a&gt; · 1 contributor · 3 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Cancel on the run box, the question generation box and the judge validation box now takes effect while a step is in progress. Before, a click during an open progress request was silently dropped and the run continued to the end. A finished run now reports its counts, for example &amp;quot;Run complete. 28 questions, 28 errors&amp;quot;, instead of a fixed &amp;quot;Run complete · 100%&amp;quot;. If every question failed it says &amp;quot;All 28 questions failed&amp;quot; and shows the most common error. The same commit also makes imported results use their own maximum score as the scale on the results list and trend bars, shows the imported model and a read-only table of result items, and collapses saved guided test examples into short summaries (&lt;a href="https://www.drupal.org/node/3594927"&gt;#3594927&lt;/a&gt;, &lt;a href="https://www.drupal.org/node/3594863"&gt;#3594863&lt;/a&gt;).&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The progress box polls with &lt;code&gt;hx-sync=&amp;quot;this:drop&amp;quot;&lt;/code&gt;, and the Cancel button inherited it, so htmx dropped the click while a progress request was open. The Cancel button in &lt;code&gt;RunFragment::active()&lt;/code&gt;, &lt;code&gt;GenerationFragment&lt;/code&gt; and the &lt;code&gt;ValidationFragment&lt;/code&gt; form now has its own &lt;code&gt;hx-sync=&amp;quot;closest .ai-eval-run:replace&amp;quot;&lt;/code&gt; (or &lt;code&gt;.ai-eval-gen&lt;/code&gt;, &lt;code&gt;.ai-eval-validate&lt;/code&gt;), which aborts the open progress request. The issue proposed &lt;code&gt;queue all&lt;/code&gt;, but the shipped markup uses &lt;code&gt;:replace&lt;/code&gt;. To make aborting safe, &lt;code&gt;GenerationRunner::cancelGeneration()&lt;/code&gt; and &lt;code&gt;JudgeValidationRunner::cancelValidation()&lt;/code&gt; no longer take the step lock. They rely on step writes requiring an active status, so a late reply cannot advance a cancelled job. The &amp;quot;step is still finishing, try Cancel again&amp;quot; notices are removed. &lt;code&gt;GenerationController&lt;/code&gt; now returns &lt;code&gt;GenerationFragment::cancelled()&lt;/code&gt; if a cancel landed during its step. Validation still refuses to cancel once &lt;code&gt;completed &amp;gt;= total&lt;/code&gt; and lets the next poll finalize the report.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;RunFragment::complete()&lt;/code&gt; builds its label from &lt;code&gt;total&lt;/code&gt; and &lt;code&gt;error_count&lt;/code&gt;. &lt;code&gt;EvalRunner::runState()&lt;/code&gt; adds a &lt;code&gt;common_error&lt;/code&gt; key for complete runs where &lt;code&gt;error_count === total&lt;/code&gt;. It takes the most frequent &lt;code&gt;error_detail&lt;/code&gt; (falling back to &lt;code&gt;error&lt;/code&gt;) from the run's &lt;code&gt;scores_json&lt;/code&gt;. On the target workflow hub, &lt;code&gt;RunController::completeResponse()&lt;/code&gt; puts the same summary in the status message shown after the redirect.&lt;/p&gt;
-&lt;p&gt;For imports, &lt;code&gt;EvalResultsController::ceilingForRow()&lt;/code&gt; reads &lt;code&gt;config_json['import']['score_max']&lt;/code&gt; and falls back to the recorded native ceiling. It replaces the hardcoded &lt;code&gt;/ 5&lt;/code&gt; in the trend bars, and &lt;code&gt;noLlmJudgeScored()&lt;/code&gt; now treats imports as having no native judge. Imported detail pages render &lt;code&gt;importedResultsTable()&lt;/code&gt; from &lt;code&gt;envelope['evaluation_results']&lt;/code&gt; instead of the annotation questions table. Guided examples render as &lt;code&gt;&amp;lt;details class=&amp;quot;ai-eval-guided-example&amp;quot;&amp;gt;&lt;/code&gt; rows, with scoped &lt;code&gt;examples[N][...]&lt;/code&gt; field names normalized back in the JS &lt;code&gt;htmx:configRequest&lt;/code&gt; handler.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 23, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 25, 2026 (1 day later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3594927: Imported results: the results list draws the score on the wrong scale, and the detail page hides the model and result items and warns about a judge that did not run</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594927.md</link>
-      <guid isPermaLink="false">project/ai_eval#3594927</guid>
-      <pubDate>Wed, 25 Nov 2026 07:31:00 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 35 files, +1418/−189 · php +1325/−185 · js +53/−4 · css +37 · md +3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/commit/86a8117c7a5726f650e3a777521a8529e9ba1ae8"&gt;86a8117&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/work_items/3594927"&gt;#3594927&lt;/a&gt; · 1 contributor · 3 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Imported evaluation results now display correctly on the results pages. The results list and the trend bars use the imported file's own maximum score, so a 1.0 out of 1.0 import shows a full bar instead of a short red one. The detail page shows the model named in the imported file, lists the file's result items in a read-only table, and no longer warns about a judge that did not take part in the run.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;A new private helper &lt;code&gt;EvalResultsController::ceilingForRow()&lt;/code&gt; returns &lt;code&gt;config_json.import.score_max&lt;/code&gt; when it is numeric and above 0, otherwise falls back to &lt;code&gt;ceilingForScoresJson()&lt;/code&gt;. &lt;code&gt;list()&lt;/code&gt; and &lt;code&gt;detail()&lt;/code&gt; both use it, replacing the inline &lt;code&gt;$importCeiling&lt;/code&gt; logic in &lt;code&gt;detail()&lt;/code&gt;. Trend bars previously used a hard-coded &lt;code&gt;/ 5&lt;/code&gt;; they now load &lt;code&gt;config_json&lt;/code&gt; and &lt;code&gt;scores_json&lt;/code&gt; for only the five visible history rows per test, in one query keyed by &lt;code&gt;id&lt;/code&gt;, and scale by the row's ceiling.&lt;/p&gt;
-&lt;p&gt;On &lt;code&gt;detail()&lt;/code&gt;, the &amp;quot;Model under test&amp;quot; cell shows &lt;code&gt;model_info.id&lt;/code&gt; or else &lt;code&gt;model_info.name&lt;/code&gt; from &lt;code&gt;config_json.envelope&lt;/code&gt;, with &amp;quot;(from the imported file)&amp;quot;. It keeps &amp;quot;Not reported (imported)&amp;quot; when neither is present. For imports, the questions table is replaced by &lt;code&gt;importedResultsTable()&lt;/code&gt;, which lists each &lt;code&gt;evaluation_results&lt;/code&gt; item: &lt;code&gt;evaluation_name&lt;/code&gt;, a metric name (from &lt;code&gt;metric_name&lt;/code&gt;, &lt;code&gt;metric_id&lt;/code&gt; or &lt;code&gt;evaluation_description&lt;/code&gt;), the score with its &lt;code&gt;min_score&lt;/code&gt; to &lt;code&gt;max_score&lt;/code&gt; scale, and &lt;code&gt;score_details.details&lt;/code&gt; as pretty-printed JSON. File content is output through &lt;code&gt;#plain_text&lt;/code&gt; or an &lt;code&gt;inline_template&lt;/code&gt; context, so it is escaped. An empty envelope shows &amp;quot;The imported file has no result items.&amp;quot;&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;noLlmJudgeScored()&lt;/code&gt; now returns TRUE for a row with no snapshot when &lt;code&gt;config_json.import&lt;/code&gt; is present, so &lt;code&gt;judgeTargetFamilyAdvisoryForRow()&lt;/code&gt; returns early and the site judge is never used as a stand-in for an imported run.&lt;/p&gt;
-&lt;p&gt;The same commit also bundles &lt;a href="https://www.drupal.org/node/3594928"&gt;#3594928&lt;/a&gt; (Cancel during a running step for runs, generations and judge validations, plus question and error counts on finished runs) and &lt;a href="https://www.drupal.org/node/3594863"&gt;#3594863&lt;/a&gt; (collapsed guided test examples). These are separate from this issue.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 23, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 25, 2026 (1 day later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3594863: Guided test shows every example as a full editor, so the Examples step is very long</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594863.md</link>
-      <guid isPermaLink="false">project/ai_eval#3594863</guid>
-      <category>Module maintainers</category>
-      <category>Front-end developers</category>
-      <pubDate>Wed, 25 Nov 2026 07:31:00 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 35 files, +1418/−189 · php +1325/−185 · js +53/−4 · css +37 · md +3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/commit/86a8117c7a5726f650e3a777521a8529e9ba1ae8"&gt;86a8117&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_eval/-/work_items/3594863"&gt;#3594863&lt;/a&gt; · 1 contributor · 3 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;On the guided test form, the Examples step used to turn into a long stack of full editors as soon as someone added, updated or removed one example. Saved examples now show as one-line collapsed rows (id, the start of the input, and the expectation count) that open on click. A reload and an htmx update look the same, and an example with a validation error opens by itself. When editing an existing test with an entity dataset, its questions appear as compact read-only rows rather than disabled copies of the editor. Counts now read &amp;quot;1 expectation&amp;quot; or &amp;quot;N expectations&amp;quot;.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers and front-end developers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Existing guided examples render as &lt;code&gt;details.ai-eval-guided-example&lt;/code&gt; with a &lt;code&gt;summary&lt;/code&gt; line, and edit-flow questions render as &lt;code&gt;#ai-eval-guided-existing-questions&lt;/code&gt; rows instead of disabled fieldsets.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;GuidedExampleList::build()&lt;/code&gt; loses its &lt;code&gt;$editExisting&lt;/code&gt; parameter, and &lt;code&gt;GuidedExampleList::summary()&lt;/code&gt; is now public static with the signature &lt;code&gt;summary(array $question)&lt;/code&gt;, returning the compact text only.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;GuidedExampleList::build()&lt;/code&gt; had two code paths. The page load rendered summaries and the htmx fragment rendered full editors. The &lt;code&gt;$editExisting&lt;/code&gt; flag is removed, so both callers use one path. Each existing example is a &lt;code&gt;&amp;lt;details class=&amp;quot;ai-eval-guided-example&amp;quot; data-guided-index=&amp;quot;N&amp;quot;&amp;gt;&lt;/code&gt; holding the old editor, so &lt;code&gt;hx-include=&amp;quot;closest .ai-eval-guided-example&amp;quot;&lt;/code&gt; on the update and remove buttons still works. &lt;code&gt;open&lt;/code&gt; is set when &lt;code&gt;$errors[$index]&lt;/code&gt; is non-empty.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;summary()&lt;/code&gt; is now a public static helper that returns the shared compact text. It uses &lt;code&gt;mb_strlen&lt;/code&gt;/&lt;code&gt;mb_substr&lt;/code&gt; for the 80 character cut and &lt;code&gt;PluralTranslatableMarkup&lt;/code&gt; for the count. &lt;code&gt;GuidedTestForm&lt;/code&gt; reuses it for the read-only existing-question rows inside a new &lt;code&gt;#ai-eval-guided-existing-questions&lt;/code&gt; container. The disabled fieldset copies of the editor are gone.&lt;/p&gt;
-&lt;p&gt;A closed &lt;code&gt;details&lt;/code&gt; still posts its inputs, so existing editors could leak their expectations into the no-JavaScript &amp;quot;Add example&amp;quot; submit. To prevent that, the editor sits in a &lt;code&gt;fieldset&lt;/code&gt; that is rendered &lt;code&gt;disabled&lt;/code&gt; and &lt;code&gt;hidden&lt;/code&gt;. &lt;code&gt;scopeFields()&lt;/code&gt; rewrites &lt;code&gt;name&lt;/code&gt; and &lt;code&gt;hx-params&lt;/code&gt; attributes to &lt;code&gt;examples[INDEX][field]&lt;/code&gt;. The guided-test behavior in the JS file enables the fieldset only when &lt;code&gt;window.htmx&lt;/code&gt; exists and the row is open. On &lt;code&gt;htmx:configRequest&lt;/code&gt; and when building the request from the block, it strips the &lt;code&gt;examples[N]&lt;/code&gt; prefix again via &lt;code&gt;canonicalName()&lt;/code&gt;, so the shared endpoint receives the original field names. Fields in rows added by htmx are re-scoped on &lt;code&gt;htmx:afterSwap&lt;/code&gt;. CSS for the rows is added to &lt;code&gt;css/admin.css&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The same commit also ships &lt;a href="https://www.drupal.org/node/3594928"&gt;#3594928&lt;/a&gt; (Cancel during a running step) and &lt;a href="https://www.drupal.org/node/3594927"&gt;#3594927&lt;/a&gt; (imported results scaled to their maximum score), which are separate from this issue.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;If you call the list builder yourself, remove the fifth argument. The compact page-load rendering is now the default:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;// Before
-GuidedExampleList::build($draftKey, $draft['examples'] ?? [], [], NULL, FALSE);
-// After
-GuidedExampleList::build($draftKey, $draft['examples'] ?? []);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Code that used the old private &lt;code&gt;summary($question, $draftKey, $index)&lt;/code&gt; must use the new public &lt;code&gt;GuidedExampleList::summary($question)&lt;/code&gt;, which returns only the compact text and no remove button.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 2, 2026&lt;/li&gt;
-&lt;li&gt;Committed: November 25, 2026 (22 days later)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
