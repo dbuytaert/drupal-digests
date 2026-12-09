@@ -1,32 +1,32 @@
-**TL;DR:** [1865 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1875 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
+### Drupal AI
+
+_643 summaries · 29 new this week_
+
+- [#3583055: Optional selects need an empty choice, and constraints should map to form...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583055.md)
+- [#3583052: Rework the data type adapters to a value-based widget API](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583052.md)
+- [#3583026: MapAdapter uses a hardcoded "Value" label/description instead of the input...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583026.md)
+
 ### Drupal Canvas
 
-_386 summaries · 25 new this week_
+_387 summaries · 24 new this week_
 
+- [#3592438: [week of Dec 7, 2026] Drop 11.3 support, remove the Drupal 11.3 CI jobs when...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592438.md)
 - [#3592502: Name the Layers root and preview tag after the edited item](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592502.md)
 - [#3592410: Drupal 12 front end: Fix core library dependencies, dialogClass, CKEditor 5 and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592410.md)
-- [#3592308: Workspaces MR 21: use one publish access rule in Canvas and core, and remove...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592308.md)
 
 ### Drupal Core
 
-_701 summaries · 19 new this week_
+_701 summaries · 13 new this week_
 
 - [#3615423: Avoid rebuilding the container in tests just to create a directory](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615423.md)
 - [#2818877: field's FieldConfigInterface should extends Core's FieldConfigInterface](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2818877.md)
 - [#3644382: Remove the alpha Mailer module from 11.5.x and 12.0.x, it remains on the main...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644382.md)
-
-### Drupal AI
-
-_634 summaries · 21 new this week_
-
-- [#3588947: Split contribution guidance into platform-agnostic norms + per-platform...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3588947.md)
-- [#3585957: Call getResources() of resource providers only when a list request needs it](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585957.md)
-- [#3594948: The Labeled page sets tab never shows, so the page sets page has no menu path](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-eval/3594948.md)
 
 ### Drupal CMS
 
