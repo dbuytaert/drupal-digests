@@ -1,4 +1,4 @@
-**TL;DR:** [1875 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1881 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,19 +6,19 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_643 summaries · 29 new this week_
+_648 summaries · 34 new this week_
 
-- [#3583055: Optional selects need an empty choice, and constraints should map to form...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583055.md)
-- [#3583052: Rework the data type adapters to a value-based widget API](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583052.md)
-- [#3583026: MapAdapter uses a hardcoded "Value" label/description instead of the input...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583026.md)
+- [#3586882: ai_automators tools declare outputs as core ContextDefinition, which Tool API...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586882.md)
+- [#3586735: Token usage silently discarded for all Symfony-backed providers](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586735.md)
+- [#3586087: 1.3.x and 1.4.x both ship ai_agents_post_update_10003() with different updates,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586087.md)
 
 ### Drupal Canvas
 
-_387 summaries · 24 new this week_
+_388 summaries · 25 new this week_
 
+- [#3592505: `DefaultConfigTest` is skipped on every supported Drupal version; versioned...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592505.md)
 - [#3592438: [week of Dec 7, 2026] Drop 11.3 support, remove the Drupal 11.3 CI jobs when...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592438.md)
 - [#3592502: Name the Layers root and preview tag after the edited item](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592502.md)
-- [#3592410: Drupal 12 front end: Fix core library dependencies, dialogClass, CKEditor 5 and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592410.md)
 
 ### Drupal Core
 
