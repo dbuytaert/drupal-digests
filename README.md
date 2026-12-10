@@ -1,4 +1,4 @@
-**TL;DR:** [1881 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1895 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,27 +6,27 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_648 summaries · 34 new this week_
+_661 summaries · 46 new this week_
 
-- [#3586882: ai_automators tools declare outputs as core ContextDefinition, which Tool API...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586882.md)
-- [#3586735: Token usage silently discarded for all Symfony-backed providers](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586735.md)
-- [#3586087: 1.3.x and 1.4.x both ship ai_agents_post_update_10003() with different updates,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586087.md)
+- [#3586894: Deprecate the AI Chatbot module for the 1.6.0 release](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586894.md)
+- [#3586912: Embeddings cache returns wrong vectors for different configuration and never...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586912.md)
+- [#3573100: Faulty logic in the deprecation of system prompts](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3573100.md)
+
+### Drupal Core
+
+_702 summaries · 7 new this week_
+
+- [#3629287: Deprecate KernelTestBase::keyValue](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3629287.md)
+- [#3615423: Avoid rebuilding the container in tests just to create a directory](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615423.md)
+- [#2818877: field's FieldConfigInterface should extends Core's FieldConfigInterface](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2818877.md)
 
 ### Drupal Canvas
 
-_388 summaries · 25 new this week_
+_388 summaries · 19 new this week_
 
 - [#3592505: `DefaultConfigTest` is skipped on every supported Drupal version; versioned...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592505.md)
 - [#3592438: [week of Dec 7, 2026] Drop 11.3 support, remove the Drupal 11.3 CI jobs when...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592438.md)
 - [#3592502: Name the Layers root and preview tag after the edited item](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592502.md)
-
-### Drupal Core
-
-_701 summaries · 13 new this week_
-
-- [#3615423: Avoid rebuilding the container in tests just to create a directory](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615423.md)
-- [#2818877: field's FieldConfigInterface should extends Core's FieldConfigInterface](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2818877.md)
-- [#3644382: Remove the alpha Mailer module from 11.5.x and 12.0.x, it remains on the main...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644382.md)
 
 ### Drupal CMS
 
