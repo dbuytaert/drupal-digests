@@ -5,6 +5,152 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3585971: Dispatch an event to change the name a tool is published under</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585971.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585971</guid>
+      <category>Module maintainers</category>
+      <pubDate>Thu, 10 Dec 2026 20:34:47 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 18 files, +629/−128 · php +607/−120 · yml +14 · md +8/−8&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/38591068a4f44173394ef3d8b59842215024d55c"&gt;3859106&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585971"&gt;#3585971&lt;/a&gt; · 1 contributor · 17 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Sites can now change the name an MCP tool is published under, for example to replace a long derived ID like &lt;code&gt;tool_api__send_email&lt;/code&gt; with a shorter one. A custom module subscribes to a new &lt;code&gt;ToolBuildEvent&lt;/code&gt; and sets the name. The name is settled once for the whole site and cached with the tool definitions, so it is identical for every request and user. Invalid or already used names are refused and a warning is logged. The old &lt;code&gt;hook_mcp_server_tool_alter()&lt;/code&gt; is removed, so the event is now the only way to change a tool definition.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;hook_mcp_server_tool_alter()&lt;/code&gt; is removed (&lt;code&gt;alterInfo('mcp_server_tool')&lt;/code&gt; dropped); &lt;code&gt;ToolPluginManager&lt;/code&gt; constructor takes the event dispatcher and logger; &lt;code&gt;McpServerFactory&lt;/code&gt; publishes tools under &lt;code&gt;publicName&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;Drupal\mcp_server\Event\ToolBuildEvent&lt;/code&gt;, &lt;code&gt;ToolDefinition::$publicName&lt;/code&gt;, &lt;code&gt;ToolDefinition::withPublicName()&lt;/code&gt; and &lt;code&gt;ToolPluginManager::getDefinitionByPublicName()&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;ToolPluginManager::findDefinitions()&lt;/code&gt; is overridden. After the parent runs, it dispatches &lt;code&gt;ToolBuildEvent&lt;/code&gt; once per &lt;code&gt;ToolDefinition&lt;/code&gt; and, if the subscriber changed the name, stores it with the new &lt;code&gt;ToolDefinition::withPublicName()&lt;/code&gt;. Because this happens at discovery and the result is cached, names are fixed before any access check and a subscriber whose names change needs a cache rebuild. A new name is refused (the tool keeps its previous name, with a logged warning) if it fails the MCP &lt;code&gt;NameValidator&lt;/code&gt;, equals another tool's plugin ID, or was already given to another tool. This keeps public names unique, so a called name cannot resolve to different tools depending on what the caller may use.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;ToolDefinition::$publicName&lt;/code&gt; defaults to the plugin ID, and &lt;code&gt;withDerivative()&lt;/code&gt; sets it to the derivative's own ID. &lt;code&gt;withDerivative()&lt;/code&gt; and &lt;code&gt;withPublicName()&lt;/code&gt; now share a private &lt;code&gt;copy()&lt;/code&gt; that lists every field. &lt;code&gt;ToolPluginManager::getDefinitionByPublicName()&lt;/code&gt; matches a called name to its definition and should be used in access or scope checks instead of the plugin ID. &lt;code&gt;McpServerFactory::registerTools()&lt;/code&gt; now uses &lt;code&gt;$definition-&amp;gt;publicName&lt;/code&gt;, still validates it, and no longer does its own duplicate-name tracking since uniqueness is settled in the manager. The plugin manager service gained &lt;code&gt;@event_dispatcher&lt;/code&gt; and &lt;code&gt;@logger.channel.mcp_server&lt;/code&gt; arguments.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Replace any &lt;code&gt;hook_mcp_server_tool_alter()&lt;/code&gt; implementation with a subscriber, then rebuild caches:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;public static function getSubscribedEvents(): array {
+  return [ToolBuildEvent::class =&amp;gt; 'onToolBuild'];
+}
+
+public function onToolBuild(ToolBuildEvent $event): void {
+  $name = $event-&amp;gt;getPublicName();
+  if (str_starts_with($name, 'mymodule_')) {
+    $event-&amp;gt;setPublicName(substr($name, strlen('mymodule_')));
+  }
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Code that looks up a tool by the name a client called should use &lt;code&gt;ToolPluginManager::getDefinitionByPublicName()&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 4, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 10, 2026 (6 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3583092: Add ToolCallInterface and run only tools that extend ToolBase (phase 3 of #3583078)</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583092.md</link>
+      <guid isPermaLink="false">project/tool#3583092</guid>
+      <category>Module maintainers</category>
+      <pubDate>Thu, 10 Dec 2026 16:53:39 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +434/−1 · php +434/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/commit/24c8974d0c7d6a1a3c86bcdbf908ea2e7bc5266a"&gt;24c8974&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/work_items/3583092"&gt;#3583092&lt;/a&gt; · 1 contributor · 19 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Tools must now extend &lt;code&gt;ToolBase&lt;/code&gt; to be run. If a tool plugin class implements &lt;code&gt;ToolInterface&lt;/code&gt; without extending &lt;code&gt;ToolBase&lt;/code&gt;, &lt;code&gt;ToolRunner::run()&lt;/code&gt; no longer attempts to run it. It returns a failed invocation instead, and logs which class was refused. This is phase 3 of &lt;a href="https://www.drupal.org/node/3583078"&gt;#3583078&lt;/a&gt;, which moves tool execution onto the runner and away from driving stateful methods on the tool instance.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;ToolRunner::run()&lt;/code&gt; now returns a runtime failure for any tool whose class does not extend &lt;code&gt;ToolBase&lt;/code&gt; (implementing only &lt;code&gt;ToolInterface&lt;/code&gt; is no longer enough).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;A new &lt;code&gt;Drupal\tool\Tool\ToolCallInterface&lt;/code&gt;, marked &lt;code&gt;@internal&lt;/code&gt;, extends &lt;code&gt;ToolInterface&lt;/code&gt; and declares the per-call methods the runner drives: &lt;code&gt;access()&lt;/code&gt;, &lt;code&gt;execute()&lt;/code&gt;, &lt;code&gt;getResult()&lt;/code&gt;, &lt;code&gt;getFormattedResult()&lt;/code&gt;, &lt;code&gt;setFailureResult()&lt;/code&gt;, &lt;code&gt;setInputValue()&lt;/code&gt;, &lt;code&gt;validateInputs()&lt;/code&gt;, the output value accessors and &lt;code&gt;validateOutputs()&lt;/code&gt;. &lt;code&gt;ToolBase&lt;/code&gt; now implements &lt;code&gt;ToolCallInterface&lt;/code&gt; instead of &lt;code&gt;ToolInterface&lt;/code&gt; directly. The methods are still also declared on &lt;code&gt;ToolInterface&lt;/code&gt;; the docblock says they leave it before 1.0.0.&lt;/p&gt;
+&lt;p&gt;In &lt;code&gt;ToolRunner::run()&lt;/code&gt;, inside the existing &lt;code&gt;try&lt;/code&gt; block and before &lt;code&gt;createInstance()&lt;/code&gt;, the plugin definition's class is checked with &lt;code&gt;is_subclass_of($class, ToolCallInterface::class)&lt;/code&gt;. If it fails, a &lt;code&gt;\LogicException&lt;/code&gt; is thrown naming the tool ID and class. The existing catch path turns that into a &lt;code&gt;FailureCategory::Runtime&lt;/code&gt; result with the generic 'Tool execution failed' message, logging the full error. The invocation has not executed. &lt;code&gt;ToolInterface&lt;/code&gt;'s docblock now says a tool extends &lt;code&gt;ToolBase&lt;/code&gt;. A kernel test (&lt;code&gt;testClassWithoutToolBaseCannotRun&lt;/code&gt;) uses a &lt;code&gt;hook_tool_info_alter()&lt;/code&gt; in &lt;code&gt;tool_test&lt;/code&gt; to swap in &lt;code&gt;\stdClass&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The issue text describes the broader plan: deprecating the stateful wrappers and &lt;code&gt;ToolInvocation::getTool()&lt;/code&gt;. Those deprecations are not in this commit.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Tool plugins that implement &lt;code&gt;ToolInterface&lt;/code&gt; directly must extend &lt;code&gt;Drupal\tool\Tool\ToolBase&lt;/code&gt;:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;use Drupal\tool\Tool\ToolBase;
+
+class MyTool extends ToolBase {
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 7, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 10, 2026 (2 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;li&gt;michaellander&lt;/li&gt;
+&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586959: Fatal error with ai_search 1.3: AiApiExplorerPluginBase declares a nullable $entityTypeManager</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586959.md</link>
+      <guid isPermaLink="false">project/ai#3586959</guid>
+      <category>Module maintainers</category>
+      <pubDate>Thu, 10 Dec 2026 15:56:22 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Critical bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 21 files, +445/−76 · php +437/−76 · yml +8&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/f5e8af16db7ab2cca5536e7d6a0b1ec288fa648f"&gt;f5e8af1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586959"&gt;#3586959&lt;/a&gt; · 1 contributor · 4 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;A fatal error on sites running AI 1.x or 1.6.x-dev together with ai_search 1.3 (the AI API Explorer plugin for Vector DB) is fixed. A recent change had added a nullable entity type manager property to the explorer base class, which made the ai_search explorer impossible to load. The base class no longer declares that property, so contrib explorers that declare their own work again, whatever type they use.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;AiApiExplorerPluginBase&lt;/code&gt; no longer declares &lt;code&gt;$entityTypeManager&lt;/code&gt;; explorers declare it themselves. New public &lt;code&gt;ExplorerRunManager::fileStorage()&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;a href="https://www.drupal.org/node/3586872"&gt;#3586872&lt;/a&gt; added &lt;code&gt;protected ?EntityTypeManagerInterface $entityTypeManager = NULL;&lt;/code&gt; to &lt;code&gt;AiApiExplorerPluginBase&lt;/code&gt;. PHP requires a redeclared typed property to have exactly the same type, so &lt;code&gt;VectorDBGenerator&lt;/code&gt; in ai_search, which promotes a non-nullable &lt;code&gt;$entityTypeManager&lt;/code&gt; in its constructor, could no longer be loaded. The fix removes the property from the base class. Each core explorer that uses it declares it again: &lt;code&gt;DecisionGenerator&lt;/code&gt; and &lt;code&gt;ImageClassificationGenerator&lt;/code&gt; as nullable, &lt;code&gt;TextToImageGenerator&lt;/code&gt; and &lt;code&gt;TextToSpeechGenerator&lt;/code&gt; as non-nullable, and &lt;code&gt;ToolsExplorer&lt;/code&gt; and the core &lt;code&gt;VectorDBGenerator&lt;/code&gt; via constructor promotion. The audio and video explorers that only set it in &lt;code&gt;create()&lt;/code&gt; to reach file storage drop that override.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiApiExplorerPluginBase::fileStorage()&lt;/code&gt; no longer reads the property. It now calls the new public &lt;code&gt;ExplorerRunManager::fileStorage()&lt;/code&gt;, reached through &lt;code&gt;runManager()&lt;/code&gt;, which returns &lt;code&gt;getStorage('file')&lt;/code&gt;. This works for explorers that declare the property typed, untyped, readonly or not at all. A new hidden test module &lt;code&gt;ai_api_explorer_property_test&lt;/code&gt; and a kernel test &lt;code&gt;ExplorerEntityTypeManagerTest&lt;/code&gt; cover those declaration styles.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Explorer plugins that extend &lt;code&gt;AiApiExplorerPluginBase&lt;/code&gt; and need the entity type manager must declare it themselves, as before &lt;a href="https://www.drupal.org/node/3586872"&gt;#3586872&lt;/a&gt;, for example:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;protected ?EntityTypeManagerInterface $entityTypeManager = NULL;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;or via constructor promotion. Do not rely on the base class to provide the property. To load files, call &lt;code&gt;fileStorage()&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 10, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 10, 2026&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;a.dmitriiev (1xINTERNET)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3586894: Deprecate the AI Chatbot module for the 1.6.0 release</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586894.md</link>
       <guid isPermaLink="false">project/ai#3586894</guid>
@@ -731,160 +877,6 @@ class ExampleProvider extends OpenAiBasedProviderClientBase implements DecisionI
 &lt;li&gt;ajabhinavjha30 (OpenSense Labs)&lt;/li&gt;
 &lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
 &lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586911: The sensitive content stream filter removes the text around the sensitive part</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586911.md</link>
-      <guid isPermaLink="false">project/ai#3586911</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 09 Dec 2026 09:06:22 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.5.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 7 files, +547/−197 · php +541/−191 · md +6/−6&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/ab24343b60e23dec537a2e1dc100a5b17c16a861"&gt;ab24343&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586911"&gt;#3586911&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The Sensitive Content Stream Filter guardrail used to throw away the whole buffered chunk when it found a sensitive part, so surrounding text was lost too. With a provider that sends the answer in one chunk, &lt;code&gt;Patient is fine. Name: [SENSITIVE]John Doe[/SENSITIVE] is well.&lt;/code&gt; came out as only &lt;code&gt;[Content removed.]&lt;/code&gt;. Now only the span from the start marker to the stop marker is replaced, and the text before and after it is kept. Several sensitive parts in one answer are each replaced.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;StreamableGuardrailInterface::processStreamedBuffer()&lt;/code&gt; now receives only the text from the start match to the end of the stop match, not everything buffered, and the stop regex is tested against a buffer that begins with the start match.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;In &lt;code&gt;StreamedChatMessageIterator&lt;/code&gt;, the streaming guardrail logic in &lt;code&gt;processStreamingGuardrails()&lt;/code&gt; was split into per-guardrail helpers. &lt;code&gt;applyStreamingGuardrail()&lt;/code&gt; loops over the buffer. When the start regex matches (using &lt;code&gt;PREG_OFFSET_CAPTURE&lt;/code&gt;), the text before the match is passed on and the buffer begins at the match, with the match length kept in a new &lt;code&gt;start_length&lt;/code&gt; state key. &lt;code&gt;findStreamingGuardrailStop()&lt;/code&gt; returns the offset after the stop match. It ignores a stop match that lies inside the start match, for example a stop of &lt;code&gt;```&lt;/code&gt; for a start of &lt;code&gt;```secret&lt;/code&gt;. &lt;code&gt;evaluateStreamingGuardrail()&lt;/code&gt; then passes only the buffer up to that offset to &lt;code&gt;processStreamedBuffer()&lt;/code&gt; and keeps the remainder. The remainder is checked against the start regex again, so a second sensitive part in the same chunk is found. The &lt;code&gt;maxGuardrailBufferSize&lt;/code&gt; force-evaluation still applies, but not in the same pass in which the guardrail was just activated.&lt;/p&gt;
-&lt;p&gt;The end-of-stream flush in &lt;code&gt;getIterator()&lt;/code&gt; now goes through a new &lt;code&gt;flushStreamingGuardrails()&lt;/code&gt;. It evaluates an active buffer, releases any held-back tail, and passes each guardrail's output through the guardrails registered after it. Previously the flush did not do that.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;SensitiveContentStream::getStopRegex()&lt;/code&gt; now returns &lt;code&gt;/marker.*?marker/s&lt;/code&gt; when the stop marker equals the configured start marker. The form does not allow equal markers, but imported configuration can have them, and the second marker should then end the content. The &lt;code&gt;StreamableGuardrailInterface&lt;/code&gt; docblocks and the guardrail docs were updated to the new contract. Kernel tests were added in &lt;code&gt;StreamingGuardrailKernelTest&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Custom &lt;code&gt;StreamableGuardrailInterface&lt;/code&gt; implementations should expect &lt;code&gt;processStreamedBuffer()&lt;/code&gt; to get a string that begins with the start match and ends at the stop match, not all text accumulated since activation. If you returned a &lt;code&gt;RewriteOutputResult&lt;/code&gt; that replaced everything, only that span is now replaced and the surrounding text is kept. If &lt;code&gt;getStartRegex()&lt;/code&gt; returns an empty string, the guardrail now also reactivates after each stop match.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (14 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3583055: Optional selects need an empty choice, and constraints should map to form element attributes</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583055.md</link>
-      <guid isPermaLink="false">project/tool#3583055</guid>
-      <category>Module maintainers</category>
-      <category>Site owners</category>
-      <pubDate>Tue, 08 Dec 2026 21:28:49 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 31 files, +2129/−622 · php +2074/−607 · md +55/−15&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/commit/04fa053d3292dd64e62c1c1f6ba90cafdbb40403"&gt;04fa053&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/work_items/3583055"&gt;#3583055&lt;/a&gt; · 1 contributor · 6 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Tool input forms (Tool Explorer execute and configure forms) now build their widgets from plain values and read submissions back at each element's own &lt;code&gt;#parents&lt;/code&gt;. Single inputs are no longer nested under a &lt;code&gt;value&lt;/code&gt; key, so a text input named &lt;code&gt;code&lt;/code&gt; posts as &lt;code&gt;code&lt;/code&gt; instead of &lt;code&gt;code[value]&lt;/code&gt;. An optional select now offers a &amp;quot;- None -&amp;quot; choice instead of forcing a value, and a required select shows &amp;quot;- Select -&amp;quot; until a valid choice is held. &lt;code&gt;Length&lt;/code&gt; constraints set &lt;code&gt;#maxlength&lt;/code&gt; and &lt;code&gt;Range&lt;/code&gt; constraints set &lt;code&gt;#min&lt;/code&gt; and &lt;code&gt;#max&lt;/code&gt; on the inputs, so bounds show up before a validation error. Plugin forms embedded under a host's own container work the same as at the form root.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; Input form field names no longer nest under &lt;code&gt;value&lt;/code&gt;: &lt;code&gt;code[value]&lt;/code&gt; is now &lt;code&gt;code&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;TypedDataAdapterInterface::formElement()&lt;/code&gt;, &lt;code&gt;extractFormValues()&lt;/code&gt; and &lt;code&gt;validateElement()&lt;/code&gt; removed; new &lt;code&gt;buildElement()&lt;/code&gt; and &lt;code&gt;extractValue()&lt;/code&gt;; &lt;code&gt;errorElement()&lt;/code&gt; loses its &lt;code&gt;$form_state&lt;/code&gt; argument; &lt;code&gt;SelectAdapter::getOptions()&lt;/code&gt; takes a &lt;code&gt;DataDefinitionInterface&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;buildElement($definition, $value, $element = [])&lt;/code&gt; and &lt;code&gt;extractValue($definition, $element, $submitted)&lt;/code&gt; on adapters; &lt;code&gt;ToolPluginFormBase::getSubmittedValue()&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;TypedDataAdapterInterface&lt;/code&gt; now has &lt;code&gt;buildElement(DataDefinitionInterface $definition, mixed $value, array $element = [])&lt;/code&gt;, &lt;code&gt;extractValue($definition, $element, $submitted)&lt;/code&gt; and &lt;code&gt;errorElement($element, $violation)&lt;/code&gt;. No typed data object or subform state is passed through a widget. The returned element is the input itself or the container of a composite value: a map is a fieldset keyed by property name, a list is a fieldset keyed by delta, and the entity adapter is a fieldset with &lt;code&gt;entity_type_id&lt;/code&gt; and &lt;code&gt;entity_id&lt;/code&gt;. The base class &lt;code&gt;TypedDataAdapterBase&lt;/code&gt; provides &lt;code&gt;describeElement()&lt;/code&gt; (label, description, required, disabled), &lt;code&gt;lengthProperties()&lt;/code&gt; and &lt;code&gt;rangeProperties()&lt;/code&gt;. &lt;code&gt;extractValue()&lt;/code&gt; only turns the element's own spelling of nothing (&lt;code&gt;''&lt;/code&gt;, an empty row) into &lt;code&gt;NULL&lt;/code&gt;. Casts between types are left to the host (&lt;a href="https://www.drupal.org/node/3583054"&gt;#3583054&lt;/a&gt;).&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;ToolPluginFormBase::getSubmittedValue()&lt;/code&gt; reads the value from the complete form state at &lt;code&gt;$element['#parents']&lt;/code&gt;, unwrapping a &lt;code&gt;SubformStateInterface&lt;/code&gt;, and falls back to reading by name when the element has no &lt;code&gt;#parents&lt;/code&gt; yet. &lt;code&gt;ConfigureToolPluginForm&lt;/code&gt; and &lt;code&gt;ExecuteToolPluginForm&lt;/code&gt; use it, and &lt;code&gt;ExecuteToolPluginForm&lt;/code&gt; now asks the adapter's &lt;code&gt;errorElement()&lt;/code&gt; where to flag a violation instead of guessing &lt;code&gt;$form[$name]['value']&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;SelectAdapter&lt;/code&gt; sets &lt;code&gt;#empty_option&lt;/code&gt; (&amp;quot;- None -&amp;quot; when optional, &amp;quot;- Select -&amp;quot; when required and nothing valid is held) and never puts a value the options do not include back into the list. &lt;code&gt;ListAdapter&lt;/code&gt; no longer keeps item counts in form state. It redraws rows in &lt;code&gt;#process&lt;/code&gt; from the posted input, with a hidden &lt;code&gt;present&lt;/code&gt; marker per row so a forged count cannot inflate the rows, and the buttons are static callbacks that rewrite the posted rows. &lt;code&gt;EntityAdapter&lt;/code&gt; and &lt;code&gt;ListAdapter&lt;/code&gt; repeat the &lt;code&gt;Fieldset&lt;/code&gt; process callbacks because setting &lt;code&gt;#process&lt;/code&gt; replaces them. The change also adds an embedding test form in &lt;code&gt;tool_test&lt;/code&gt; and adapter kernel tests.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Custom adapters must replace &lt;code&gt;formElement()&lt;/code&gt; and &lt;code&gt;extractFormValues()&lt;/code&gt; with &lt;code&gt;buildElement()&lt;/code&gt; and &lt;code&gt;extractValue()&lt;/code&gt;, and drop &lt;code&gt;validateElement()&lt;/code&gt;. Example of the new shape, as in &lt;code&gt;BooleanAdapter&lt;/code&gt;:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;public function buildElement(DataDefinitionInterface $definition, mixed $value, array $element = []): array {
-  $element = $this-&amp;gt;describeElement($definition, $element) + [
-    '#type' =&amp;gt; 'checkbox',
-  ];
-  $element['#default_value'] = $value;
-  return $element;
-}
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Override &lt;code&gt;extractValue()&lt;/code&gt; only when the value is not a single input. &lt;code&gt;errorElement()&lt;/code&gt; no longer receives &lt;code&gt;$form_state&lt;/code&gt;. Tests and scripts that submit tool forms must drop the &lt;code&gt;[value]&lt;/code&gt; suffix:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;$this-&amp;gt;submitForm(['name' =&amp;gt; 'World'], 'Execute');
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 8, 2026 (2 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3583052: Rework the data type adapters to a value-based widget API</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583052.md</link>
-      <guid isPermaLink="false">project/tool#3583052</guid>
-      <category>Module maintainers</category>
-      <category>Front-end developers</category>
-      <pubDate>Tue, 08 Dec 2026 21:28:49 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 31 files, +2129/−622 · php +2074/−607 · md +55/−15&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/commit/04fa053d3292dd64e62c1c1f6ba90cafdbb40403"&gt;04fa053&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/work_items/3583052"&gt;#3583052&lt;/a&gt; · 1 contributor · 15 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The Tool module's data type adapters now work on plain values instead of typed data objects and subform states. Each input's form element is the input itself (or the fieldset container for maps and lists) rather than being wrapped under a &lt;code&gt;value&lt;/code&gt; key, so the submitted form tree already has the shape of the tool's input payload. Form field names change accordingly, for example &lt;code&gt;code[value]&lt;/code&gt; becomes &lt;code&gt;code&lt;/code&gt; in the Tool Explorer execute form. Select inputs and constraint handling also gain defined behavior: &lt;code&gt;Length&lt;/code&gt; sets &lt;code&gt;#maxlength&lt;/code&gt; on text inputs and &lt;code&gt;Range&lt;/code&gt; sets &lt;code&gt;#min&lt;/code&gt;/&lt;code&gt;#max&lt;/code&gt; on number inputs.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers and front-end developers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Tool form inputs are no longer nested under a &lt;code&gt;value&lt;/code&gt; key, so field names change from &lt;code&gt;name[value]&lt;/code&gt; to &lt;code&gt;name&lt;/code&gt;; selectors, tests and form alters targeting &lt;code&gt;[value]&lt;/code&gt; need updating.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;TypedDataAdapterInterface::formElement()&lt;/code&gt;, &lt;code&gt;extractFormValues()&lt;/code&gt; and &lt;code&gt;validateElement()&lt;/code&gt; removed; adapters implement &lt;code&gt;buildElement($definition, $value, $element = [])&lt;/code&gt;, &lt;code&gt;extractValue($definition, $element, $submitted)&lt;/code&gt; and &lt;code&gt;errorElement($element, $violation)&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;TypedDataAdapterInterface&lt;/code&gt; (marked &lt;code&gt;@api&lt;/code&gt;) now declares &lt;code&gt;buildElement(DataDefinitionInterface $definition, mixed $value, array $element = [])&lt;/code&gt;, &lt;code&gt;extractValue($definition, array $element, mixed $submitted)&lt;/code&gt; and &lt;code&gt;errorElement(array $element, ConstraintViolationInterface $violation)&lt;/code&gt;. &lt;code&gt;formElement()&lt;/code&gt;, &lt;code&gt;extractFormValues()&lt;/code&gt; and &lt;code&gt;validateElement()&lt;/code&gt; are removed. &lt;code&gt;TypedDataAdapterBase&lt;/code&gt; provides shared helpers &lt;code&gt;describeElement()&lt;/code&gt;, &lt;code&gt;lengthProperties()&lt;/code&gt; and &lt;code&gt;rangeProperties()&lt;/code&gt;, and a default &lt;code&gt;extractValue()&lt;/code&gt; and &lt;code&gt;errorElement()&lt;/code&gt;. Adapters turn only their element's own empty spelling (empty textfield, empty select option, empty list row) into &lt;code&gt;NULL&lt;/code&gt;. Type casts such as numeric string to integer are left to the host (see &lt;a href="https://www.drupal.org/node/3583054"&gt;#3583054&lt;/a&gt; referenced in the interface docblock).&lt;/p&gt;
-&lt;p&gt;The &lt;code&gt;ConfigureToolPluginForm&lt;/code&gt; and &lt;code&gt;ExecuteToolPluginForm&lt;/code&gt; no longer create &lt;code&gt;SubformState&lt;/code&gt; objects or typed data. &lt;code&gt;ToolPluginFormBase::getSubmittedValue()&lt;/code&gt; reads the submission at the element's own &lt;code&gt;#parents&lt;/code&gt; from the complete form state, unwrapping a &lt;code&gt;SubformStateInterface&lt;/code&gt; host state via &lt;code&gt;getCompleteFormState()&lt;/code&gt;. If the element has no &lt;code&gt;#parents&lt;/code&gt; yet (the form builder has not processed it), it falls back to &lt;code&gt;$form_state-&amp;gt;getValue($name)&lt;/code&gt;. &lt;code&gt;ExecuteToolPluginForm&lt;/code&gt; now flags violations on the element returned by the adapter's &lt;code&gt;errorElement()&lt;/code&gt;, replacing the old &lt;code&gt;$form[$name]['value'] ?? $form[$name]&lt;/code&gt; lookup.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;EntityAdapter&lt;/code&gt; is now a fieldset that draws its entity type select and autocomplete in a &lt;code&gt;processEntity()&lt;/code&gt; #process callback, and can load an entity from a stored entity ID. A read-only definition ignores posted entity type input. AJAX callbacks are renamed (&lt;code&gt;entityTypeAjax()&lt;/code&gt;, &lt;code&gt;setEntityType()&lt;/code&gt;). &lt;code&gt;ListAdapter&lt;/code&gt; is rebuilt around &lt;code&gt;processList()&lt;/code&gt; with static &lt;code&gt;addRow()&lt;/code&gt;, &lt;code&gt;removeRow()&lt;/code&gt; and &lt;code&gt;rowsAjax()&lt;/code&gt; callbacks and rows keyed by delta. Selects drawn for &lt;code&gt;Choice&lt;/code&gt; or &lt;code&gt;PluginExists&lt;/code&gt; constraints show &amp;quot;- None -&amp;quot; when optional and &amp;quot;- Select -&amp;quot; when required and unset, and never re-add a value that is not among the options. The docs (&lt;code&gt;input-output-definitions.md&lt;/code&gt;) gain a widget contract section. The diff I received was partial, so I did not read the &lt;code&gt;MapAdapter&lt;/code&gt;, &lt;code&gt;SelectAdapter&lt;/code&gt;, &lt;code&gt;TextAdapter&lt;/code&gt;, &lt;code&gt;UndefinedAdapter&lt;/code&gt; or base class changes directly; those details come from the interface docblock, the docs and the visible diff.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Custom adapters must replace &lt;code&gt;formElement()&lt;/code&gt; with &lt;code&gt;buildElement()&lt;/code&gt; and return the input itself, not nested under &lt;code&gt;value&lt;/code&gt;:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;public function buildElement(DataDefinitionInterface $definition, mixed $value, array $element = []): array {
-  $element = $this-&amp;gt;describeElement($definition, $element) + [
-    '#type' =&amp;gt; 'checkbox',
-  ];
-  $element['#default_value'] = $value;
-  return $element;
-}
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Callers that built widgets now pass the effective definition and a plain value:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;$element = $adapter-&amp;gt;buildElement($effective, $value);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Tests and selectors that used &lt;code&gt;name[value]&lt;/code&gt; should use &lt;code&gt;name&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 8, 2026 (2 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;michaellander&lt;/li&gt;
-&lt;li&gt;jbiswas (Pare &amp;amp; Co)&lt;/li&gt;
-&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
-&lt;li&gt;alex ua (Zivtech)&lt;/li&gt;
-&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
