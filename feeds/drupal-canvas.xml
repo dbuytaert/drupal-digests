@@ -5,6 +5,50 @@
     <description>Stay informed about developments in Drupal Canvas.</description>
     <link>https://www.drupal.org/project/canvas</link>
     <item>
+      <title>#3592506: Canvas headless preview does not update when working in non-default workspace</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592506.md</link>
+      <guid isPermaLink="false">project/canvas#3592506</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Fri, 11 Dec 2026 18:35:33 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Major unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 44 files, +2062/−148 · php +1646/−115 · md +204/−19 · js +172/−11 · yml +40/−3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/80e239791ca2e18a86072d920042dce2420456d2"&gt;80e2397&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592506"&gt;#3592506&lt;/a&gt; · 1 contributor · 3 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Canvas headless previews now render the workspace the editor is working in. Before, a preview in a named workspace showed Main (Canvas drafts) over Live content, because the frontend app calls Drupal from its server and never sees the editor's session workspace. Now the workspace travels with the preview token, so the preview shows the workspace draft. Editors previewing a named workspace need &lt;code&gt;view own workspace&lt;/code&gt;, &lt;code&gt;view any workspace&lt;/code&gt; or &lt;code&gt;administer workspaces&lt;/code&gt; on one of their roles. Without one, or when the workspace is deleted or access is revoked, the content API answers 403 and the SDK's &lt;code&gt;fetchPage&lt;/code&gt; returns &lt;code&gt;null&lt;/code&gt;. JSON:API requests made with a preview token still run outside the workspace.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Permission change:&lt;/strong&gt; Preview tokens may now carry &lt;code&gt;view own workspace&lt;/code&gt; and &lt;code&gt;view any workspace&lt;/code&gt;; roles previewing a named workspace need one of them (or &lt;code&gt;administer workspaces&lt;/code&gt;, treated as &lt;code&gt;view any workspace&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;POST /canvas-headless/assertion&lt;/code&gt; now requires the &lt;code&gt;X-Canvas-Workspace&lt;/code&gt; header (400 without it, 409 if the session left that workspace); &lt;code&gt;/canvas-headless/renew&lt;/code&gt; requires a &lt;code&gt;staging_workspace&lt;/code&gt; query parameter (400 without it, 409 on a workspace mismatch or deleted workspace).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; Assertions carry an optional signed &lt;code&gt;workspace&lt;/code&gt; claim; the content API reports &lt;code&gt;context.workspace&lt;/code&gt;; &lt;code&gt;fetchPage&lt;/code&gt; exposes &lt;code&gt;page.renderedWorkspace&lt;/code&gt; and &lt;code&gt;page.workspaceMismatch&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The signed preview assertion gets an optional &lt;code&gt;workspace&lt;/code&gt; claim, set by &lt;code&gt;PreviewAssertionFactory&lt;/code&gt; when the staging workspace (via &lt;code&gt;AutoSaveWorkspace::stagingId()&lt;/code&gt;) is not &lt;code&gt;canvas_default&lt;/code&gt;. The &lt;code&gt;renewUrl&lt;/code&gt; carries a &lt;code&gt;staging_workspace&lt;/code&gt; query parameter instead, since a top-level navigation cannot send headers. &lt;code&gt;AssertionController::renew()&lt;/code&gt; calls &lt;code&gt;checkSessionWorkspace()&lt;/code&gt;, which reuses &lt;code&gt;AutoSaveWorkspace::checkNamedWorkspace()&lt;/code&gt; and yields 409 when the session is in another workspace. The mint route is marked &lt;code&gt;canvas_requires_workspace&lt;/code&gt;, and the embedded preview JS sends &lt;code&gt;X-Canvas-Workspace&lt;/code&gt; from a new &lt;code&gt;stagingWorkspaceId&lt;/code&gt; setting.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;PreviewAssertionGrant&lt;/code&gt; loads the claimed workspace and re-checks the subject's &lt;code&gt;view&lt;/code&gt; access before issuing the token, refusing with &lt;code&gt;invalid_grant&lt;/code&gt; otherwise. It stores the workspace ID in an expirable key-value collection (&lt;code&gt;canvas_headless_preview_workspace&lt;/code&gt;), keyed by the access token identifier and expiring with the token. The new &lt;code&gt;ContentApiWorkspaceSubscriber&lt;/code&gt; (KernelEvents::REQUEST, priority 250, after OAuth authentication) looks this up for GET requests to the content API or entity endpoint made with a preview-scoped token, checks &lt;code&gt;view&lt;/code&gt; access as the token account, and calls &lt;code&gt;setActiveWorkspace($workspace, FALSE)&lt;/code&gt; for that request only. A negotiator was not used because core negotiates the workspace once, while the account is still anonymous, and caches the result. If the workspace is gone or not viewable it sets a 403 problem response. Request matching moved from &lt;code&gt;DisallowCanvasContentApiRequests&lt;/code&gt; into the new &lt;code&gt;CanvasContentApiRequestMatcher&lt;/code&gt; so both share it.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;PreviewCeilingAccessPolicy&lt;/code&gt; now adds &lt;code&gt;view any workspace&lt;/code&gt; for tokens whose user holds &lt;code&gt;administer workspaces&lt;/code&gt; through a role, since the ceiling deliberately excludes &lt;code&gt;administer workspaces&lt;/code&gt;. &lt;code&gt;CanvasContentController&lt;/code&gt; and &lt;code&gt;CanvasEntityController&lt;/code&gt; add the &lt;code&gt;workspace&lt;/code&gt; cache context, and the content API sets &lt;code&gt;context.workspace&lt;/code&gt; (&lt;code&gt;null&lt;/code&gt; for Live or Main). The SDK compares it with the claimed workspace to set &lt;code&gt;workspaceMismatch&lt;/code&gt;. Docs add ADR 25 and a changeset for &lt;code&gt;@drupal-canvas/headless&lt;/code&gt; (minor), which needs a Canvas version that activates the workspace, otherwise published content renders as before.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Clients that mint assertions outside the Canvas UI must send the workspace header:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;POST /canvas-headless/assertion
+X-Canvas-Workspace: canvas_default
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Use the named workspace ID, or &lt;code&gt;canvas_default&lt;/code&gt; for Main. Custom renewal links must keep the &lt;code&gt;staging_workspace&lt;/code&gt; query parameter from the assertion's &lt;code&gt;renewUrl&lt;/code&gt;. Grant &lt;code&gt;view own workspace&lt;/code&gt; or &lt;code&gt;view any workspace&lt;/code&gt; to roles that preview named workspaces. Modules that grant workspace access only through &lt;code&gt;hook_workspace_access()&lt;/code&gt; must also grant it to the preview token account.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 8, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 11, 2026 (2 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3592423: Canvas AI: Update the code component agent's JSON:API examples to use `useJsonApiClient()` and `isJsonApiError()`</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592423.md</link>
       <guid isPermaLink="false">project/canvas#3592423</guid>
@@ -730,42 +774,6 @@
 &lt;li&gt;balintbrews (Acquia)&lt;/li&gt;
 &lt;li&gt;yashaswi18&lt;/li&gt;
 &lt;li&gt;wotnak (Smartbees)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3592411: Drupal 12 runtime incompatibilities: hooks in canvas.install, PDO fetch modes, EntityBase::__get() and CacheCollector::$cacheCreated</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592411.md</link>
-      <guid isPermaLink="false">project/canvas#3592411</guid>
-      <pubDate>Thu, 03 Dec 2026 15:09:52 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 12 files, +88/−42 · php +82/−42 · neon +6&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/0ef9f308db74c21c596f5832d3bf9f68028a8096"&gt;0ef9f30&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592411"&gt;#3592411&lt;/a&gt; · 1 contributor · 10 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Canvas now works around several places where Drupal 12 changed core behavior. On Drupal 12 the module could not be installed or uninstalled because core could not find its preinstall/preuninstall hooks. Canvas notifications threw a &lt;code&gt;TypeError&lt;/code&gt;, Field UI display routes threw an error, and the prop shape cache was always treated as freshly built. These are fixed, and the changes remain compatible with Drupal 11.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;canvas_module_preinstall()&lt;/code&gt; and &lt;code&gt;canvas_module_preuninstall()&lt;/code&gt; were removed from &lt;code&gt;canvas.install&lt;/code&gt;. They are now &lt;code&gt;#[Hook('module_preinstall')]&lt;/code&gt; &lt;code&gt;ModuleHooks::modulePreinstall()&lt;/code&gt; (registers the JSON schema definitions stream wrapper via an autowired &lt;code&gt;stream_wrapper_manager&lt;/code&gt;) and &lt;code&gt;#[Hook('module_preuninstall')]&lt;/code&gt; &lt;code&gt;AutoSaveHooks::modulePreuninstall()&lt;/code&gt; (calls &lt;code&gt;AutoSaveManager::deleteAll()&lt;/code&gt;).&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;CanvasNotificationHandler&lt;/code&gt; replaces &lt;code&gt;\PDO::FETCH_ASSOC&lt;/code&gt; with &lt;code&gt;FetchAs::Associative&lt;/code&gt; in its three &lt;code&gt;fetchAll()&lt;/code&gt; calls (&lt;code&gt;FetchAs&lt;/code&gt; exists since Drupal 11.2). In &lt;code&gt;ComponentTreeConfigEntityBase&lt;/code&gt;, &lt;code&gt;createDuplicate()&lt;/code&gt; and &lt;code&gt;postSave()&lt;/code&gt; now assign &lt;code&gt;NULL&lt;/code&gt; to &lt;code&gt;typedData&lt;/code&gt; instead of &lt;code&gt;unset()&lt;/code&gt;, since Drupal 12 no longer has &lt;code&gt;EntityBase::__get()&lt;/code&gt;. &lt;code&gt;PersistentPropShapeRepository&lt;/code&gt; also checks &lt;code&gt;isset($this-&amp;gt;loadedData)&lt;/code&gt; next to &lt;code&gt;$cacheCreated&lt;/code&gt;, because Drupal 12's &lt;code&gt;CacheCollector&lt;/code&gt; sets only &lt;code&gt;$loadedData&lt;/code&gt;; a PHPStan baseline entry covers the property for Drupal 11.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;ContentTemplateHooks::menuLocalTasksAlter()&lt;/code&gt; no longer passes the entity storage to &lt;code&gt;addCacheableDependency()&lt;/code&gt;; it adds the entity type's &lt;code&gt;getListCacheTags()&lt;/code&gt; instead, and a new &lt;code&gt;testMenuLocalTasksCacheability&lt;/code&gt; test covers this. The diff also makes the access error cacheability in &lt;code&gt;Evaluator&lt;/code&gt; set max-age 0 when a raw value is not a &lt;code&gt;CacheableDependencyInterface&lt;/code&gt;, and changes two &lt;code&gt;ComponentMetadata&lt;/code&gt; constructor calls to positional arguments.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 21, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 3, 2026 (11 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;gábor hojtsy (Acquia)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;

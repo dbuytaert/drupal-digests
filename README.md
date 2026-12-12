@@ -1,4 +1,4 @@
-**TL;DR:** [1901 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1902 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,15 +6,15 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal Canvas
 
-_390 summaries · 18 new this week_
+_391 summaries · 14 new this week_
 
+- [#3592506: Canvas headless preview does not update when working in non-default workspace](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592506.md)
 - [#3592423: Canvas AI: Update the code component agent's JSON:API examples to use...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592423.md)
 - [#3592425: Canvas AI: Boolean props with a `false` example are dropped by the code...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592425.md)
-- [#3592505: `DefaultConfigTest` is skipped on every supported Drupal version; versioned...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592505.md)
 
 ### Drupal Core
 
-_703 summaries · 7 new this week_
+_703 summaries · 6 new this week_
 
 - [#3645687: Warn users starting from 11.4 or lower that they should upgrade to 11.5 before...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3645687.md)
 - [#3629287: Deprecate KernelTestBase::keyValue](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3629287.md)
@@ -22,7 +22,7 @@ _703 summaries · 7 new this week_
 
 ### Drupal AI
 
-_664 summaries · 48 new this week_
+_664 summaries · 46 new this week_
 
 - [#3585971: Dispatch an event to change the name a tool is published under](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585971.md)
 - [#3583092: Add ToolCallInterface and run only tools that extend ToolBase (phase 3 of...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583092.md)
