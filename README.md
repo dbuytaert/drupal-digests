@@ -22,7 +22,7 @@ _703 summaries · 6 new this week_
 
 ### Drupal AI
 
-_664 summaries · 46 new this week_
+_664 summaries · 44 new this week_
 
 - [#3585971: Dispatch an event to change the name a tool is published under](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585971.md)
 - [#3583092: Add ToolCallInterface and run only tools that extend ToolBase (phase 3 of...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583092.md)
