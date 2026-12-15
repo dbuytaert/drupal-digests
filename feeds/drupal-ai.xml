@@ -5,6 +5,583 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3586923: Map Symfony model capabilities to operation types in one place, and let catalogs state them</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586923.md</link>
+      <guid isPermaLink="false">project/ai#3586923</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 15 Dec 2026 09:18:49 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 12 files, +1014/−76 · php +949/−76 · md +64 · yml +1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/5c5cdfeff42ae0fd44975656586afbfa5a29fa0f"&gt;5c5cdfe&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586923"&gt;#3586923&lt;/a&gt; · 1 contributor · 23 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Symfony AI platform catalogs can now state which operation types a model serves, using an &lt;code&gt;operation_types&lt;/code&gt; key in the catalog entry. This helps with models whose capabilities look the same as a plain text model's, such as summarization models. Chat and embeddings models are listed exactly as before. The decision now lives in one place instead of two copies that had to be kept in sync. No new operation type is added yet.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;Drupal\ai\Symfony\OperationTypeCapabilities&lt;/code&gt; helper and optional &lt;code&gt;operation_types&lt;/code&gt; key in Symfony model catalog entries, plus &lt;code&gt;ChatHandler&lt;/code&gt; and &lt;code&gt;EmbeddingsHandler&lt;/code&gt; classes under &lt;code&gt;Drupal\ai\Symfony\OperationType&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;Drupal\ai\Symfony\OperationTypeCapabilities&lt;/code&gt; is the single mapping from a catalog entry to operation types. &lt;code&gt;AiPlatformPluginBase::getSupportedOperationTypes()&lt;/code&gt; and &lt;code&gt;PlatformProxy::getConfiguredModels()&lt;/code&gt; both call it, and a &lt;code&gt;NULL&lt;/code&gt; operation type filter still lists chat models.&lt;/p&gt;
+&lt;p&gt;If an entry has &lt;code&gt;operation_types&lt;/code&gt;, that list replaces the capability mapping. A string counts as a list of one, an empty list means no operation type, and any other non-list value is ignored so capabilities decide. Without a stated list, types come from a private &lt;code&gt;OPERATION_TYPES&lt;/code&gt; map, currently &lt;code&gt;chat&lt;/code&gt; from &lt;code&gt;Capability::INPUT_MESSAGES&lt;/code&gt; and &lt;code&gt;embeddings&lt;/code&gt; from &lt;code&gt;Capability::EMBEDDINGS&lt;/code&gt;. Only specific capabilities are mapped. Input/output pairs such as &lt;code&gt;INPUT_TEXT&lt;/code&gt; with &lt;code&gt;OUTPUT_IMAGE&lt;/code&gt; never select a type on their own, because the same pair can mean several use cases. Stated or derived, results are filtered to the types in that map, so a model stating &lt;code&gt;summarize&lt;/code&gt; is listed for nothing until a summarize handler is added. The &lt;code&gt;operation_types&lt;/code&gt; key goes in the catalog entry, not in Symfony model options, which are parsed per request.&lt;/p&gt;
+&lt;p&gt;The chat and embeddings logic moved out of &lt;code&gt;PlatformProxy&lt;/code&gt; into &lt;code&gt;ChatHandler&lt;/code&gt; and &lt;code&gt;EmbeddingsHandler&lt;/code&gt; (taking a Symfony &lt;code&gt;PlatformInterface&lt;/code&gt; and the &lt;code&gt;InputOutputConverter&lt;/code&gt;). The proxy keeps its &lt;code&gt;ChatInterface&lt;/code&gt; and &lt;code&gt;EmbeddingsInterface&lt;/code&gt; implementations for backwards compatibility and delegates to them. Future operation types are meant to be a map entry plus a handler, with no new proxy interface. The change also adds docs (&lt;code&gt;developers/symfony_operation_types.md&lt;/code&gt;) and unit tests.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;To state operation types for a model whose capabilities are ambiguous, add the key to its catalog entry:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;'bart-large-cnn' =&amp;gt; [
+  'class' =&amp;gt; Model::class,
+  'capabilities' =&amp;gt; [Capability::INPUT_TEXT, Capability::OUTPUT_TEXT],
+  'operation_types' =&amp;gt; ['summarize'],
+],
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;A stated list replaces the capability mapping, so a model that states only &lt;code&gt;summarize&lt;/code&gt; is no longer listed for &lt;code&gt;chat&lt;/code&gt;, even if it has &lt;code&gt;INPUT_MESSAGES&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 26, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 15, 2026 (18 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;ahmad khader (Vardot)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586963: AiAssistantApiProcessor::execute() discards the original exception, so chatbot failures are never logged</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586963.md</link>
+      <guid isPermaLink="false">project/ai#3586963</guid>
+      <pubDate>Tue, 15 Dec 2026 09:17:23 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +91/−2 · php +91/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/b631761f1e77a170b66ae69cf3c8819892ae50e4"&gt;b631761&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586963"&gt;#3586963&lt;/a&gt; · 1 contributor · 10 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;When an AI assistant used in a DeepChat chatbot failed, visitors saw the configured error message but the real cause was never logged. Only a generic &amp;quot;DeepChat API error: &amp;lt;configured message&amp;gt;&amp;quot; entry appeared. The original exception is now logged in the &lt;code&gt;ai_chatbot&lt;/code&gt; log channel and kept as the previous exception, so agent, tool and guardrail failures can be diagnosed.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;In &lt;code&gt;AiAssistantApiProcessor::doExecute()&lt;/code&gt; the &lt;code&gt;catch (\Exception $e)&lt;/code&gt; block replaced the runner's exception with a new &lt;code&gt;AiRequestErrorException&lt;/code&gt; carrying the configured message, dropping class, message, file, line and trace. Provider-call errors were already logged in the &lt;code&gt;ai&lt;/code&gt; channel, but agent and tool-loop errors were not, because &lt;code&gt;AiAssistantApiRunner::process()&lt;/code&gt; returns through &lt;code&gt;AgentRunner::runAsAgent()&lt;/code&gt; before its own try/catch can log.&lt;/p&gt;
+&lt;p&gt;The processor now gets a &lt;code&gt;logger&lt;/code&gt; property in &lt;code&gt;create()&lt;/code&gt; (&lt;code&gt;logger.factory&lt;/code&gt; channel &lt;code&gt;ai_chatbot&lt;/code&gt;), calls &lt;code&gt;Error::logException($this-&amp;gt;logger, $e)&lt;/code&gt; before building the replacement, and throws &lt;code&gt;new AiRequestErrorException($error_message, 0, $e)&lt;/code&gt;. The original therefore reaches the controller's existing log line via &lt;code&gt;getPrevious()&lt;/code&gt;. A kernel test, &lt;code&gt;AiAssistantApiProcessorTest&lt;/code&gt;, checks the log entry and the previous exception.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 11, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 15, 2026 (3 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;sapatevaibhav (QED42)&lt;/li&gt;
+&lt;li&gt;teknocat&lt;/li&gt;
+&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586838: HostnameFilter class is not in 2.x branch but still registered as service</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586838.md</link>
+      <guid isPermaLink="false">project/ai#3586838</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 15 Dec 2026 08:24:20 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +7/−13 · php +7/−10 · yml +0/−3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/76488fe7cade6834531fe9fe1f7b6cff363a9172"&gt;76488fe&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586838"&gt;#3586838&lt;/a&gt; · 1 contributor · 9 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The AI module's 2.x branch still registered a service called &lt;code&gt;ai.hostname_filter_service&lt;/code&gt;, even though the class behind it had been deleted. The leftover registration is now removed. Any attempt to fetch that service would have failed anyway, so nothing that worked before is lost.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; Service &lt;code&gt;ai.hostname_filter_service&lt;/code&gt; removed from &lt;code&gt;ai.services.yml&lt;/code&gt; in 2.x; its class &lt;code&gt;Drupal\ai\Service\HostnameFilter&lt;/code&gt; was already gone.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The &lt;code&gt;HostnameFilter&lt;/code&gt; class (&lt;code&gt;src/Service/HostnameFilter.php&lt;/code&gt;) was removed from 2.x earlier, because it was meant for 1.x only. The &lt;code&gt;ai.hostname_filter_service&lt;/code&gt; entry in &lt;code&gt;ai.services.yml&lt;/code&gt; was left behind. The fix deletes that entry. The rest of the diff only updates comments in &lt;code&gt;StreamedChatMessageIterator&lt;/code&gt;, &lt;code&gt;OpenAiBasedProviderClientBaseTest&lt;/code&gt; and &lt;code&gt;ChatExplorerTest&lt;/code&gt; that still mentioned the hostname filter. There is no behavior change.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;If custom code requests the service, remove that call. It could not have been instantiated in 2.x, since the class is missing.&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;\Drupal::service('ai.hostname_filter_service');
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 5, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 15, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;yashaswi18&lt;/li&gt;
+&lt;li&gt;anshika agrawal (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;li&gt;mxr576 (Pronovix)&lt;/li&gt;
+&lt;li&gt;sapatevaibhav (QED42)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586767: Install the inference provider entity definition when upgrading existing 2.0 sites</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586767.md</link>
+      <guid isPermaLink="false">project/ai#3586767</guid>
+      <category>Site owners</category>
+      <pubDate>Tue, 15 Dec 2026 08:14:38 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +11/−0 · php +11&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/b7db75de2a22e79beb7d67d31bd94990750d6067"&gt;b7db75d&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586767"&gt;#3586767&lt;/a&gt; · 1 contributor · 7 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Sites that had the AI module installed before the inference provider config entity was added could end up with that entity type in code but not installed. The entity-definition change list then reported a new, uninstalled definition even after database updates were run. A new update hook now installs the missing definition. Fresh installs were not affected.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Database update:&lt;/strong&gt; New &lt;code&gt;ai_update_20002()&lt;/code&gt; installs the &lt;code&gt;ai_inference_provider&lt;/code&gt; config entity type definition if it is not already installed.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;Adds &lt;code&gt;ai_update_20002()&lt;/code&gt; in &lt;code&gt;ai.install&lt;/code&gt;. It calls &lt;code&gt;\Drupal::entityDefinitionUpdateManager()-&amp;gt;getEntityType('ai_inference_provider')&lt;/code&gt;, and only when no installed definition exists does it fetch the definition from &lt;code&gt;entityTypeManager()-&amp;gt;getDefinition()&lt;/code&gt; and pass it to &lt;code&gt;installEntityType()&lt;/code&gt;. If a definition is already installed, it is left alone, including one that differs from the code, since that would need investigation. It does not run a blanket entity-schema reconciliation and does not recreate configuration, so it is safe to retry.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Run database updates (&lt;code&gt;drush updb&lt;/code&gt; or &lt;code&gt;update.php&lt;/code&gt;) after updating the module. No code changes are needed.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: September 30, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 15, 2026 (2 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;ahmad khader (Vardot)&lt;/li&gt;
+&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
+&lt;li&gt;jmcerda (Wilkes &amp;amp; Liberty)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3525367: Placeholders not available when using advanced (token) mode</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3525367.md</link>
+      <guid isPermaLink="false">project/ai#3525367</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 15 Dec 2026 07:52:35 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.4.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +199/−13 · php +190/−11 · md +9/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/1f2f59601ca6a1ecc194a233db90879e960c330b"&gt;1f2f596&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3525367"&gt;#3525367&lt;/a&gt; · 10 contributors · 39 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 12&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 10 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Advanced Mode (Token) for AI Automators can now use the extra placeholders that an automator type provides, such as the taxonomy type's list of available terms. They are exposed as &lt;code&gt;[ai_automator:*]&lt;/code&gt; tokens, for example &lt;code&gt;[ai_automator:value_options_nl]&lt;/code&gt;, and can be mixed with ordinary entity tokens like &lt;code&gt;[node:title]&lt;/code&gt; in one prompt. The field config form shows an &amp;quot;Automator tokens available&amp;quot; section in token mode listing the tokens for the selected automator type. The base-field placeholders &lt;code&gt;context&lt;/code&gt; and &lt;code&gt;raw_context&lt;/code&gt; are not offered in token mode.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;ai_automator&lt;/code&gt; token type (&lt;code&gt;hook_token_info()&lt;/code&gt;/&lt;code&gt;hook_tokens()&lt;/code&gt; in &lt;code&gt;ai_automators.module&lt;/code&gt;); &lt;code&gt;AiPromptHelper::renderTokenPrompt()&lt;/code&gt; accepts an optional third &lt;code&gt;$automatorTokens&lt;/code&gt; array.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;A new &lt;code&gt;ai_automator&lt;/code&gt; token type is registered in &lt;code&gt;ai_automators.module&lt;/code&gt; via &lt;code&gt;hook_token_info()&lt;/code&gt;, with an empty token list because the available tokens depend on the automator type plugin. &lt;code&gt;hook_tokens()&lt;/code&gt; replaces &lt;code&gt;[ai_automator:*]&lt;/code&gt; from &lt;code&gt;$data['ai_automator']&lt;/code&gt;. This follows a review suggestion to use the Token API with extra &lt;code&gt;$data&lt;/code&gt; instead of mixing Twig and token replacement on one prompt.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;RuleBase::generate()&lt;/code&gt; in token mode now calls &lt;code&gt;generateTokens()&lt;/code&gt;, unsets &lt;code&gt;context&lt;/code&gt; and &lt;code&gt;raw_context&lt;/code&gt;, and passes the rest to &lt;code&gt;AiPromptHelper::renderTokenPrompt()&lt;/code&gt;. That method has a new optional &lt;code&gt;array $automatorTokens = []&lt;/code&gt; argument, which it adds to the token data as &lt;code&gt;ai_automator&lt;/code&gt;. &lt;code&gt;RuleBase::generateTokens()&lt;/code&gt; no longer reads &lt;code&gt;base_field&lt;/code&gt; unconditionally. It returns empty &lt;code&gt;context&lt;/code&gt; and &lt;code&gt;raw_context&lt;/code&gt; when no base field is configured or the entity lacks it, which token mode needs because no base field is chosen there.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiAutomatorFieldConfig&lt;/code&gt; builds the &amp;quot;Automator tokens available&amp;quot; details element from &lt;code&gt;$rule-&amp;gt;tokens($entity)&lt;/code&gt; minus the two base-field tokens. Keys and descriptions are passed through &lt;code&gt;Xss::filter()&lt;/code&gt;. Docs and a unit test (&lt;code&gt;RuleBaseTokenModeTest&lt;/code&gt;) were added.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: May 19, 2025&lt;/li&gt;
+&lt;li&gt;Committed: December 15, 2026 (1 year later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;jhedstrom (Phase2)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;prashant.c (QED42)&lt;/li&gt;
+&lt;li&gt;kanchan bhogade (QED42)&lt;/li&gt;
+&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
+&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
+&lt;li&gt;fago (drunomics)&lt;/li&gt;
+&lt;li&gt;petar_basic (drunomics)&lt;/li&gt;
+&lt;li&gt;davidbp (1xINTERNET)&lt;/li&gt;
+&lt;li&gt;gnuget&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Collaboration&lt;/h3&gt;
+&lt;p&gt;The reporter, jhedstrom, found that the first fix (!621) only displayed the placeholders and did not replace them in &lt;code&gt;RuleBase::generate()&lt;/code&gt;. fago proposed the Token API approach, replacing an interim design that ran Twig and token replacement on the same input. petar_basic reworked the MRs along those lines (!1352, !1423). marcus_johansson's review also led to XSS filtering of the displayed token text and to the documentation update.&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586746: Javascript TypeError on add context item</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586746.md</link>
+      <guid isPermaLink="false">project/ai#3586746</guid>
+      <pubDate>Tue, 15 Dec 2026 07:39:07 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +1/−1 · js +1/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/13efa9c3421101e7ece53dc219009f4e39ff2384"&gt;13efa9c&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586746"&gt;#3586746&lt;/a&gt; · 1 contributor · 20 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The MDX editor in the AI module no longer throws &lt;code&gt;TypeError: getElementById is not a function&lt;/code&gt; in the browser console when Drupal behaviors are re-attached to a page fragment, for example after an AJAX insert on &lt;code&gt;/admin/config/ai/context/items/add&lt;/code&gt;. The editor itself already worked; only the console error is gone.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;Drupal.behaviors.aiMdxEditor.attach()&lt;/code&gt; in the MDX editor source falls back to a demo mode when no textareas are found, and looked up &lt;code&gt;#mdxeditor-demo&lt;/code&gt; with &lt;code&gt;context.getElementById(...)&lt;/code&gt;. On the initial page load &lt;code&gt;context&lt;/code&gt; is the &lt;code&gt;document&lt;/code&gt;, which has that method. On AJAX re-attach, &lt;code&gt;context&lt;/code&gt; is an element, which does not. The fix replaces the call with &lt;code&gt;context.querySelector(&amp;quot;#mdxeditor-demo&amp;quot;)&lt;/code&gt;, which works on both documents and elements. The diff only changes the source file; the compiled bundle under &lt;code&gt;ui/mdxeditor/dist&lt;/code&gt; is not in the diff.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: September 22, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 15, 2026 (2 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;tazo_vekua (Omedia)&lt;/li&gt;
+&lt;li&gt;shqshqnk (Specbee)&lt;/li&gt;
+&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
+&lt;li&gt;ishfaqafridi85&lt;/li&gt;
+&lt;li&gt;davidbp (1xINTERNET)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3585960: "Access MCP server prompts" permission is defined but not enforced</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585960.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585960</guid>
+      <category>Site owners</category>
+      <pubDate>Mon, 14 Dec 2026 21:27:16 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +96/−17 · php +91/−16 · md +5/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/e68b78a0be9308122dd9ef374f2ccb87e4424004"&gt;e68b78a&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585960"&gt;#3585960&lt;/a&gt; · 1 contributor · 21 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The &lt;code&gt;access mcp server prompts&lt;/code&gt; permission was defined but never checked, so any account that could reach the MCP server could list and read every enabled prompt. It is now enforced. Accounts without it see an empty prompt list, over HTTP or through &lt;code&gt;drush mcp:server&lt;/code&gt;. Roles that rely on prompts must be granted the permission after updating.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Security:&lt;/strong&gt; Access bypass: any account with &lt;code&gt;access mcp server&lt;/code&gt; could list and fetch every enabled MCP prompt regardless of the prompts permission.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Permission change:&lt;/strong&gt; &lt;code&gt;access mcp server prompts&lt;/code&gt; is now enforced: accounts without it get no prompts from &lt;code&gt;prompts/list&lt;/code&gt;, and &lt;code&gt;prompts/get&lt;/code&gt; fails as for an unknown name.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;McpServerFactory::registerPrompts()&lt;/code&gt; now returns early when &lt;code&gt;$this-&amp;gt;currentUser-&amp;gt;hasPermission('access mcp server prompts')&lt;/code&gt; is false. The check runs when the server is built, the same pattern as &lt;code&gt;checkAccess()&lt;/code&gt; for tools, so nothing is registered. &lt;code&gt;prompts/list&lt;/code&gt; is empty, and &lt;code&gt;prompts/get&lt;/code&gt; and argument completion fail the same way as for an unknown prompt name, so a hidden prompt cannot be told apart from a missing one.&lt;/p&gt;
+&lt;p&gt;Prompts declared through SDK attributes with &lt;code&gt;addDiscovery()&lt;/code&gt; bypass this check. This is noted in the docs. A kernel test in &lt;code&gt;McpPromptConfigRegistrationTest&lt;/code&gt; covers an account with only &lt;code&gt;access mcp server&lt;/code&gt; and one with both permissions.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Grant &lt;code&gt;access mcp server prompts&lt;/code&gt; to every role whose MCP clients need to list or get prompts. The README already says &lt;code&gt;/mcp&lt;/code&gt; requires &lt;code&gt;access mcp server&lt;/code&gt;, and now notes that prompts need the additional permission.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 28, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3585969: A browser opening the MCP endpoint gets a JSON-RPC error; let sites send it to a page</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585969.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585969</guid>
+      <category>Site owners</category>
+      <pubDate>Mon, 14 Dec 2026 21:09:41 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 13 files, +208/−14 · php +165 · md +29/−14 · yml +14&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/90859c814dfa935c1e981de8320aa92603190a74"&gt;90859c8&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585969"&gt;#3585969&lt;/a&gt; · 1 contributor · 10 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;People often open the MCP endpoint URL in a browser and hit a 401 or JSON-RPC error, a dead end. The server now has a &lt;code&gt;browser_redirect&lt;/code&gt; setting: a path (such as &lt;code&gt;/connect&lt;/code&gt;) or an external URL. When set, a browser visiting the endpoint is sent there with a 302. It is empty by default, so nothing changes until a site opts in. MCP clients are unaffected. There is no admin form field yet, so set it with config, for example &lt;code&gt;drush config:set mcp_server.settings browser_redirect /connect&lt;/code&gt;. The issue lists an Admin UI form field as a follow-up in the Admin UI project.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; New &lt;code&gt;browser_redirect&lt;/code&gt; key in &lt;code&gt;mcp_server.settings&lt;/code&gt; (string, default empty, which keeps current behavior).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The new &lt;code&gt;BrowserRedirectSubscriber&lt;/code&gt; (service &lt;code&gt;mcp_server.browser_redirect_subscriber&lt;/code&gt;) listens on &lt;code&gt;KernelEvents::RESPONSE&lt;/code&gt; at priority 100 and replaces the response. That way it also covers the 401 an anonymous browser would get, because routing sets the route on the request before the access check. It acts only on a main-request GET whose route is &lt;code&gt;mcp_server.handle&lt;/code&gt;, whose Accept header includes &lt;code&gt;text/html&lt;/code&gt; and not &lt;code&gt;text/event-stream&lt;/code&gt;, and when &lt;code&gt;browser_redirect&lt;/code&gt; is non-empty. The transport's own GET asks for an event stream and everything else is POST or DELETE, and a &lt;code&gt;*/*&lt;/code&gt; GET is also left alone.&lt;/p&gt;
+&lt;p&gt;Internal paths are normalized with a leading slash and passed through &lt;code&gt;Url::fromUserInput()&lt;/code&gt;. External targets use &lt;code&gt;Url::fromUri()&lt;/code&gt;. Both are made absolute and returned as a &lt;code&gt;TrustedRedirectResponse&lt;/code&gt; (302) carrying the generated URL and the &lt;code&gt;mcp_server.settings&lt;/code&gt; config as cacheable dependencies. The issue notes that rendering a page on the endpoint's own URL was not done, because it would need a route enhancer, an outbound path processor and a page cache policy. The key is added to &lt;code&gt;config/install/mcp_server.settings.yml&lt;/code&gt; and the schema, and a kernel test, &lt;code&gt;BrowserRedirectTest&lt;/code&gt;, covers the cases. I saw no update hook in the diff. On existing sites the missing key reads as an empty string, which disables the redirect.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 16, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (28 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3585972: Tool titles and descriptions reach MCP clients with HTML entities</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585972.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585972</guid>
+      <pubDate>Mon, 14 Dec 2026 20:51:35 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +68/−3 · php +68/−3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/8a0904117082343d76eb23e038fb27548cc934b9"&gt;8a09041&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585972"&gt;#3585972&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Tool titles and descriptions sent to MCP clients in &lt;code&gt;tools/list&lt;/code&gt; no longer contain HTML entities. Before, a description such as &lt;code&gt;&amp;quot;attachment&amp;quot; takes pdf, &amp;lt;list&amp;gt;&lt;/code&gt; reached the client as &lt;code&gt;&amp;amp;quot;attachment&amp;amp;quot; takes pdf, &amp;amp;lt;list&amp;amp;gt;&lt;/code&gt;, and the model read the entities literally. This affected every tool exposed through &lt;code&gt;mcp_server_tool_bridge&lt;/code&gt;, because it builds descriptions with an &lt;code&gt;@text&lt;/code&gt; placeholder.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;McpServerFactory&lt;/code&gt; cast &lt;code&gt;$definition-&amp;gt;label&lt;/code&gt; and &lt;code&gt;$definition-&amp;gt;description&lt;/code&gt; (both &lt;code&gt;TranslatableMarkup&lt;/code&gt;) to strings when building the MCP &lt;code&gt;Tool&lt;/code&gt;. That cast returns HTML, so &lt;code&gt;@&lt;/code&gt; placeholder values are escaped. The commit wraps both casts in &lt;code&gt;Html::decodeEntities()&lt;/code&gt;, so title and description are plain text on the wire. The issue proposed &lt;code&gt;PlainTextOutput::renderFromHtml()&lt;/code&gt;, but the shipped code uses &lt;code&gt;Html::decodeEntities()&lt;/code&gt;. It decodes entities and does not strip tags, so a literal &lt;code&gt;&amp;lt;bool&amp;gt;&lt;/code&gt; in the translatable string reaches the client unchanged.&lt;/p&gt;
+&lt;p&gt;The commit adds a test tool, &lt;code&gt;PlaceholderTextTool&lt;/code&gt; (&lt;code&gt;test_placeholder_text&lt;/code&gt;), in &lt;code&gt;mcp_server_test&lt;/code&gt;. It also adds &lt;code&gt;ToolSchemaNormalizationTest::testTitleAndDescriptionArePlainText()&lt;/code&gt;. The test asserts that &lt;code&gt;tools/list&lt;/code&gt; returns &lt;code&gt;Upload &amp;quot;attachment&amp;quot;&lt;/code&gt; and &lt;code&gt;Takes &amp;quot;file&amp;quot; as &amp;lt;list&amp;gt; &amp;amp; more and returns &amp;lt;bool&amp;gt;.&lt;/code&gt;&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 7, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (7 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;fago (drunomics)&lt;/li&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586849: AiCKEditor module uninstall failed</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586849.md</link>
+      <guid isPermaLink="false">project/ai#3586849</guid>
+      <pubDate>Mon, 14 Dec 2026 15:26:13 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +1/−1 · php +1/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/14b5f7d70114d4e7b118804229aa1609a3c17afa"&gt;14b5f7d&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586849"&gt;#3586849&lt;/a&gt; · 1 contributor · 19 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Uninstalling any module could crash the uninstall confirmation form with a &lt;code&gt;TypeError&lt;/code&gt; when the AI CKEditor submodule was enabled. The arguments passed to the form alter handler were in the wrong order. This is now fixed.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The procedural &lt;code&gt;ai_ckeditor_form_system_modules_uninstall_confirm_form_alter()&lt;/code&gt; in &lt;code&gt;ai_ckeditor.module&lt;/code&gt; is a &lt;code&gt;#[LegacyHook]&lt;/code&gt; bridge that forwards to &lt;code&gt;AiCKEditorHooks::formSystemModulesUninstallConfirmFormAlter()&lt;/code&gt;. It passed &lt;code&gt;$form_id&lt;/code&gt; and &lt;code&gt;$form_state&lt;/code&gt; in swapped order, so the typed &lt;code&gt;FormStateInterface $form_state&lt;/code&gt; parameter received a string. The call now passes &lt;code&gt;$form, $form_state, $form_id&lt;/code&gt;, matching the method signature.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 6, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3575268: Allow translations in the queue processed items</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3575268.md</link>
+      <guid isPermaLink="false">project/ai#3575268</guid>
+      <pubDate>Mon, 14 Dec 2026 15:03:19 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +1/−1 · php +1/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/03328d897ee86c6c1eb33f7a0ae91bc13c5e1dcc"&gt;03328d8&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3575268"&gt;#3575268&lt;/a&gt; · 2 contributors · 13 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 2 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;AI Automators set to the &amp;quot;Queue/Cron&amp;quot; worker now process the translation that was saved instead of always processing the original language. Before this fix, an automator on a translated entity (for example audio generation for a translation) ran against the original-language entity. Queue items created before the update carry no language and keep processing the original.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The queue item created by &lt;code&gt;QueueWorkerProcessor&lt;/code&gt; only stored the entity ID and type, so &lt;code&gt;AutomatorFieldData::processItem()&lt;/code&gt; always loaded the original entity. &lt;code&gt;QueueWorkerProcessor&lt;/code&gt; now adds a &lt;code&gt;langcode&lt;/code&gt; key to the item (via a new &lt;code&gt;getLangcode()&lt;/code&gt;, which returns &lt;code&gt;NULL&lt;/code&gt; for non-translatable entities). The &lt;code&gt;isAlreadyQueued()&lt;/code&gt; duplicate check now also compares the langcode, so queuing a translation is not skipped because the original is already queued. Items without a &lt;code&gt;langcode&lt;/code&gt; are treated as belonging to the entity's untranslated language.&lt;/p&gt;
+&lt;p&gt;In &lt;code&gt;AutomatorFieldData&lt;/code&gt;, after the existing deleted-entity check, the worker loads &lt;code&gt;getTranslation($data['langcode'])&lt;/code&gt; when the stored langcode differs from the loaded entity's language, and passes it to &lt;code&gt;aiRunner-&amp;gt;generateResponse()&lt;/code&gt;. If the translation no longer exists it logs a warning on the &lt;code&gt;ai_automator&lt;/code&gt; channel and returns without processing. Items queued without a &lt;code&gt;langcode&lt;/code&gt; process the original as before. The shipped commit also swaps a &lt;code&gt;createMock()&lt;/code&gt; for &lt;code&gt;createStub()&lt;/code&gt; in &lt;code&gt;QueueWorkerTranslationTest&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: February 23, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (9 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;evilargest (Lemberg Solutions)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;zkhan.aamir&lt;/li&gt;
+&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586954: Guardrails: load default from function</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586954.md</link>
+      <guid isPermaLink="false">project/ai#3586954</guid>
+      <category>Module maintainers</category>
+      <pubDate>Mon, 14 Dec 2026 15:03:15 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +8/−1 · php +8/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/d2ef4f782746c481b5bd2f873fb0cbec06e4beb7"&gt;d2ef4f7&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586954"&gt;#3586954&lt;/a&gt; · 1 contributor · 5 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The global guardrails settings form in the AI module now loads its default selected guardrails through a separate method. Projects that want to reuse the form elsewhere, for example in a block configuration form where the values are stored per block, can override just that method. Site behavior is unchanged.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New protected &lt;code&gt;GlobalGuardrailsSettingsForm::getDefaultValues()&lt;/code&gt; that subclasses can override to supply default guardrail selections.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;In &lt;code&gt;GlobalGuardrailsSettingsForm&lt;/code&gt;, the inline &lt;code&gt;$this-&amp;gt;config(self::CONFIG_NAME)-&amp;gt;get('global_guardrails') ?? []&lt;/code&gt; in &lt;code&gt;buildForm()&lt;/code&gt; moved into a new &lt;code&gt;protected function getDefaultValues(): array&lt;/code&gt;, and &lt;code&gt;buildForm()&lt;/code&gt; now calls it. Previously a subclass storing its values elsewhere could change &lt;code&gt;CONFIG_NAME&lt;/code&gt; but had to copy all of &lt;code&gt;buildForm()&lt;/code&gt; when the config was not a single fixed name.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 5, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (8 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;jan kellermann (werk21)&lt;/li&gt;
+&lt;li&gt;anshika agrawal (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586951: ProviderProxy does not dispatch events for summarize()</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586951.md</link>
+      <guid isPermaLink="false">project/ai#3586951</guid>
+      <pubDate>Mon, 14 Dec 2026 13:46:39 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +419/−20 · php +419/−20&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/53e0c008b3e43d54ff43a333aca7ae542098a0b0"&gt;53e0c00&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586951"&gt;#3586951&lt;/a&gt; · 1 contributor · 14 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Calls to &lt;code&gt;summarize()&lt;/code&gt; on an AI provider now go through the same proxy flow as other operations such as &lt;code&gt;chat()&lt;/code&gt;. Before, &lt;code&gt;PreGenerateResponseEvent&lt;/code&gt; and &lt;code&gt;PostGenerateResponseEvent&lt;/code&gt; were never dispatched for summarize requests, and tags, request metadata and configuration normalisation were skipped. Logging and observability modules, and subscribers that read metadata such as &lt;code&gt;entity_context&lt;/code&gt;, will now see summarize requests, so expect new entries in logs on sites that use them.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;ProviderProxy::getOperationTypeTriggerMethods()&lt;/code&gt; only treated a method as a trigger when the interface short name, lower-cased and without &amp;quot;interface&amp;quot;, equalled the method name. &lt;code&gt;SummarizationInterface&lt;/code&gt; declares &lt;code&gt;summarize()&lt;/code&gt;, so it never matched and &lt;code&gt;wrapperCall()&lt;/code&gt; called the provider directly.&lt;/p&gt;
+&lt;p&gt;The method now loops over the class's interfaces that extend &lt;code&gt;OperationTypeInterface&lt;/code&gt;. It applies the name rule first. If that finds nothing and the interface has the &lt;code&gt;#[OperationType]&lt;/code&gt; attribute, it camel-cases the attribute &lt;code&gt;id&lt;/code&gt; (using Symfony &lt;code&gt;u()-&amp;gt;camel()&lt;/code&gt;) and uses the method of that name, returning the name as the provider class declares it because &lt;code&gt;wrapperCall()&lt;/code&gt; compares declared names. Interfaces without the attribute keep the old name rule only, so third-party interfaces behave as before. The result is de-duplicated with &lt;code&gt;array_unique()&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Adds a unit test with fixture providers, including one that checks every attributed interface in &lt;code&gt;src/OperationType&lt;/code&gt; has a method named after its id, and a kernel test using &lt;code&gt;echoai&lt;/code&gt; that checks &lt;code&gt;summarize()&lt;/code&gt; dispatches the pre and post events with tags and request metadata.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 2, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (11 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
+&lt;li&gt;ishani patel&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
+&lt;li&gt;a.dmitriiev (1xINTERNET)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586815: Agent-backed assistants ignore the assistant's LLM configuration (e.g. max tokens, reasoning effort)</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586815.md</link>
+      <guid isPermaLink="false">project/ai#3586815</guid>
+      <category>Site owners</category>
+      <pubDate>Mon, 14 Dec 2026 09:57:40 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +245/−1 · php +245/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/6b8d65cda8a65733e590516003a1368b08cb0ba4"&gt;6b8d65c&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586815"&gt;#3586815&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Assistants backed by an agent now send their own LLM configuration (for example max tokens or reasoning effort) to the provider. Before, those settings were silently dropped and provider defaults were used. A post update also clears any stored model and LLM configuration on assistants set to the site's default provider, since those values could not be known to match whichever provider is the default.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Database update:&lt;/strong&gt; New post update &lt;code&gt;ai_assistant_api_post_update_clear_default_provider_configuration()&lt;/code&gt; clears &lt;code&gt;llm_model&lt;/code&gt; and &lt;code&gt;llm_configuration&lt;/code&gt; on assistants whose &lt;code&gt;llm_provider&lt;/code&gt; is &lt;code&gt;__default__&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; Assistants using the &lt;code&gt;__default__&lt;/code&gt; provider have their stored &lt;code&gt;llm_model&lt;/code&gt; and &lt;code&gt;llm_configuration&lt;/code&gt; emptied.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;AiAssistantApiRunner::process()&lt;/code&gt; previously passed only &lt;code&gt;getProviderAndModel()&lt;/code&gt; (&lt;code&gt;provider_id&lt;/code&gt; and &lt;code&gt;model_id&lt;/code&gt;) to &lt;code&gt;AgentRunner::runAsAgent()&lt;/code&gt;, so the &lt;code&gt;configuration&lt;/code&gt; key that &lt;code&gt;AgentRunner&lt;/code&gt; reads never existed. It now adds &lt;code&gt;$defaults['configuration'] = $this-&amp;gt;assistant-&amp;gt;get('llm_configuration') ?? []&lt;/code&gt;, matching what &lt;code&gt;assistantMessage()&lt;/code&gt; does for non-agent assistants.&lt;/p&gt;
+&lt;p&gt;Because agent-backed assistants now forward stored configuration to whichever provider resolves, &lt;code&gt;ai_assistant_api_post_update_clear_default_provider_configuration()&lt;/code&gt; (in &lt;code&gt;ai_assistant_api.post_update.php&lt;/code&gt;) uses &lt;code&gt;ConfigEntityUpdater&lt;/code&gt; to set &lt;code&gt;llm_model&lt;/code&gt; to an empty string and &lt;code&gt;llm_configuration&lt;/code&gt; to &lt;code&gt;[]&lt;/code&gt; for assistants with &lt;code&gt;llm_provider&lt;/code&gt; of &lt;code&gt;__default__&lt;/code&gt;. The assistant form never stores these for that provider, but config shipped by recipes did. Assistants with an explicit provider are untouched. Kernel tests cover both the pass-through and the post update.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Run database updates (&lt;code&gt;drush updb&lt;/code&gt;) so the post update runs. If you deliberately stored model or LLM configuration on an assistant using the &lt;code&gt;__default__&lt;/code&gt; provider, set an explicit provider to keep it.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 20, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
+&lt;li&gt;scott_euser (Soapbox)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3585971: Dispatch an event to change the name a tool is published under</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585971.md</link>
       <guid isPermaLink="false">project/mcp_server#3585971</guid>
@@ -273,610 +850,6 @@ class MyTool extends ToolBase {
 &lt;ul&gt;
 &lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
 &lt;li&gt;akash_deep&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586950: Add the Decision operation type to OpenAiBasedProviderClientBase</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586950.md</link>
-      <guid isPermaLink="false">project/ai#3586950</guid>
-      <category>Module maintainers</category>
-      <pubDate>Thu, 10 Dec 2026 12:08:23 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 9 files, +1286/−0 · php +1188 · md +61 · yml +37&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/2a954397419c38ff09a4b00cf9c62fb85bb96ff9"&gt;2a95439&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586950"&gt;#3586950&lt;/a&gt; · 1 contributor · 10 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;OpenAI-compatible providers built on &lt;code&gt;OpenAiBasedProviderClientBase&lt;/code&gt; can now support the Decision operation without writing their own request mapping, answer normalization or token usage handling. It is opt-in: existing providers do not get Decision unless they declare it. Token usage is returned in the &lt;code&gt;DecisionResponse&lt;/code&gt;, so AI Logging and AI Observability see it as they do for chat.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;OpenAiBasedProviderClientBase&lt;/code&gt; gains &lt;code&gt;decision()&lt;/code&gt;, &lt;code&gt;getDecisionCapabilities()&lt;/code&gt;, &lt;code&gt;validateDecisionInput()&lt;/code&gt; and protected overridable Decision hooks, opt-in per provider.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;decision()&lt;/code&gt; validates the input with &lt;code&gt;DecisionRequestValidator&lt;/code&gt; against &lt;code&gt;getDecisionCapabilities()&lt;/code&gt;, runs &lt;code&gt;beforeDecisionRequest()&lt;/code&gt;, sends the payload and builds the output. Only models listed in &lt;code&gt;getDecisionModelIds()&lt;/code&gt; (empty by default) support Decision; others throw &lt;code&gt;AiMissingFeatureException&lt;/code&gt;. Default capabilities (&lt;code&gt;getDefaultDecisionCapabilities()&lt;/code&gt;) are noul, choice with descriptions, score, multiple questions and refusals, with up to 255 options, 10 score levels and 400 questions.&lt;/p&gt;
-&lt;p&gt;The request goes through the provider's own HTTP client (&lt;code&gt;sendDecisionRequest()&lt;/code&gt;) to &lt;code&gt;getDecisionEndpointPath()&lt;/code&gt; (&lt;code&gt;/decisions&lt;/code&gt;), not through the &lt;code&gt;openai-php/client&lt;/code&gt; object. The code comment says this is because openai-php/client 0.22 drops model and usage from Decisions responses, with a &lt;code&gt;@todo&lt;/code&gt; to switch once 0.23 is out. The API key is sent only when &lt;code&gt;hasAuthentication()&lt;/code&gt; is &lt;code&gt;TRUE&lt;/code&gt;. HTTP 429 maps to &lt;code&gt;AiQuotaException&lt;/code&gt; or &lt;code&gt;AiRateLimitException&lt;/code&gt;, 400 to &lt;code&gt;AiBadRequestException&lt;/code&gt;, other errors to &lt;code&gt;AiResponseErrorException&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Wire mapping is split into &lt;code&gt;buildDecisionPayload()&lt;/code&gt;, &lt;code&gt;buildDecisionQuestion()&lt;/code&gt; (noul as &lt;code&gt;predicate&lt;/code&gt;, score levels as labels, choices as value plus optional description), &lt;code&gt;normalizeDecisionAnswer()&lt;/code&gt; and &lt;code&gt;buildDecisionOutput()&lt;/code&gt;, all protected so providers can override wire differences. Missing or invalid answers raise &lt;code&gt;AiBrokenOutputException&lt;/code&gt;. Helpers &lt;code&gt;isDecisionRequest()&lt;/code&gt; and &lt;code&gt;getDecisionModels()&lt;/code&gt; let providers filter their model lists. The commit also adds a test module &lt;code&gt;ai_openai_based_decision_test&lt;/code&gt;, an &lt;code&gt;OpenAiBasedDecisionContractTest&lt;/code&gt; adapter for the contract suite, and updates &lt;code&gt;docs/developers/decision_provider_contract.md&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To opt in, a provider extending &lt;code&gt;OpenAiBasedProviderClientBase&lt;/code&gt; implements &lt;code&gt;DecisionInterface&lt;/code&gt;, lists &lt;code&gt;decision&lt;/code&gt; in &lt;code&gt;getSupportedOperationTypes()&lt;/code&gt; and its models in &lt;code&gt;getDecisionModelIds()&lt;/code&gt;. It should also return the Decision models from &lt;code&gt;getConfiguredModels()&lt;/code&gt; and &lt;code&gt;isUsable()&lt;/code&gt; (see &lt;code&gt;getDecisionModels()&lt;/code&gt; and &lt;code&gt;isDecisionRequest()&lt;/code&gt;).&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;#[AiProvider(id: 'example', label: new TranslatableMarkup('Example'))]
-class ExampleProvider extends OpenAiBasedProviderClientBase implements DecisionInterface {
-
-  public function getSupportedOperationTypes(): array {
-    return ['chat', 'embeddings', 'decision'];
-  }
-
-  protected function getDecisionModelIds(): array {
-    return ['example-decision-model'];
-  }
-
-}
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 2, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 10, 2026 (7 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586943: Numeric provider settings render as text fields instead of number fields</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586943.md</link>
-      <guid isPermaLink="false">project/ai#3586943</guid>
-      <category>Front-end developers</category>
-      <pubDate>Thu, 10 Dec 2026 12:07:55 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Minor bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +80/−2 · php +80/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/bde405ac1fe7b7b32d8a7898efcaeedefa278b56"&gt;bde405a&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586943"&gt;#3586943&lt;/a&gt; · 1 contributor · 16 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Numeric provider settings such as max tokens and temperature were shown as plain text fields that accepted letters. They now appear as number fields. Decimal values such as &lt;code&gt;0.7&lt;/code&gt; remain valid for float settings.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects front-end developers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Numeric provider settings now render as &lt;code&gt;number&lt;/code&gt; inputs (&lt;code&gt;&amp;lt;input type=&amp;quot;number&amp;quot;&amp;gt;&lt;/code&gt;) instead of &lt;code&gt;textfield&lt;/code&gt;, which can affect custom form alters or CSS targeting text inputs.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;Provider settings forms are built from the provider schema in &lt;code&gt;definitions/api_defaults.yml&lt;/code&gt;, which uses &lt;code&gt;integer&lt;/code&gt; and &lt;code&gt;float&lt;/code&gt;. Both &lt;code&gt;AiProviderFormHelper::mapSchemaTypeToFormType()&lt;/code&gt; and &lt;code&gt;AiProviderConfiguration::mapSchemaTypeToFormType()&lt;/code&gt; mapped only &lt;code&gt;int&lt;/code&gt; and &lt;code&gt;float&lt;/code&gt; to &lt;code&gt;textfield&lt;/code&gt;, so &lt;code&gt;integer&lt;/code&gt; fell through to the default &lt;code&gt;textfield&lt;/code&gt;. Both now map &lt;code&gt;int&lt;/code&gt;, &lt;code&gt;integer&lt;/code&gt; and &lt;code&gt;float&lt;/code&gt; to &lt;code&gt;number&lt;/code&gt;. For &lt;code&gt;float&lt;/code&gt; definitions, both places also set &lt;code&gt;#step&lt;/code&gt; to &lt;code&gt;any&lt;/code&gt; so browsers accept decimals. Existing &lt;code&gt;min&lt;/code&gt; and &lt;code&gt;max&lt;/code&gt; constraints still become &lt;code&gt;#min&lt;/code&gt; and &lt;code&gt;#max&lt;/code&gt;. A new unit test, &lt;code&gt;AiProviderFormHelperTest&lt;/code&gt;, covers the mapping in both classes, including the &lt;code&gt;options&lt;/code&gt; constraint still resolving to &lt;code&gt;select&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 27, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 10, 2026 (13 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;yashaswi18&lt;/li&gt;
-&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
-&lt;li&gt;yonailo&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3587653: Add forbidden_in_code matcher field to handle code-vs-prose intent in run-evals.py</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3587653.md</link>
-      <guid isPermaLink="false">project/ai_best_practices#3587653</guid>
-      <category>Module maintainers</category>
-      <pubDate>Thu, 10 Dec 2026 10:39:05 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.0.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +323/−2 · py +128/−2 · md +114 · yml +53 · json +28&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/commit/5b134442600994771bd9b58a19c73d3462be6292"&gt;5b13444&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/work_items/3587653"&gt;#3587653&lt;/a&gt; · 1 contributor · 9 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 1 contributor&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Eval checks of kind &lt;code&gt;must_not_contain&lt;/code&gt; used to match anywhere in an agent's response, so a correct answer that mentioned an anti-pattern in a warning (for example &amp;quot;no &lt;code&gt;Node::create()&lt;/code&gt;&amp;quot;) was marked as a failure. Rubric authors can now add &lt;code&gt;scope: fenced_code&lt;/code&gt; or &lt;code&gt;scope: code&lt;/code&gt; to limit the match to code. Existing checks without &lt;code&gt;scope&lt;/code&gt; behave exactly as before. The same commit also trims the &lt;code&gt;drupal-entity-fields&lt;/code&gt; skill and its evals down to one rule: call &lt;code&gt;validate()&lt;/code&gt; before &lt;code&gt;save()&lt;/code&gt; for entities built from outside data.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New optional &lt;code&gt;scope&lt;/code&gt; key (&lt;code&gt;code&lt;/code&gt; or &lt;code&gt;fenced_code&lt;/code&gt;) on &lt;code&gt;must_not_contain&lt;/code&gt; checks in eval rubrics, handled by &lt;code&gt;scoring.py&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The issue originally proposed a separate &lt;code&gt;forbidden_in_code&lt;/code&gt; field. What shipped is a &lt;code&gt;scope&lt;/code&gt; key on the existing &lt;code&gt;must_not_contain&lt;/code&gt; check. This keeps whole-response matching as the default, which matters because many existing cases (&lt;code&gt;Click here&lt;/code&gt;, wrong service names) are prose-intent.&lt;/p&gt;
-&lt;p&gt;In &lt;code&gt;evals/scoring.py&lt;/code&gt;, &lt;code&gt;grade()&lt;/code&gt; reads &lt;code&gt;scope&lt;/code&gt; (default &lt;code&gt;response&lt;/code&gt;). Other values go to the new &lt;code&gt;check_must_not_contain_in_code()&lt;/code&gt;, which uses &lt;code&gt;extract_code()&lt;/code&gt;. &lt;code&gt;scope: code&lt;/code&gt; matches fenced blocks plus inline backtick spans. &lt;code&gt;scope: fenced_code&lt;/code&gt; matches fenced blocks only. Matching stays case-insensitive substring unless &lt;code&gt;case_sensitive&lt;/code&gt; is set, and an unknown scope raises &lt;code&gt;ValueError&lt;/code&gt;. The extractor follows CommonMark-style fences (backticks or tildes, longer fences nest). Unclosed fences count as prose, inline spans do not cross blank lines, and indented code blocks are not extracted. &lt;code&gt;fenced_code&lt;/code&gt; exists because agents usually put warnings in inline backticks, which &lt;code&gt;scope: code&lt;/code&gt; would still flag. The trade-off is that &lt;code&gt;fenced_code&lt;/code&gt; misses forbidden code written only inline.&lt;/p&gt;
-&lt;p&gt;CONTRIBUTING.md documents the scopes. The schema validation test script gains checks that both scope values validate, plus unit tests for the extractor and scope behaviour. The &lt;code&gt;drupal-entity-fields&lt;/code&gt; skill is rewritten to a single guidance section on &lt;code&gt;validate()&lt;/code&gt; before &lt;code&gt;save()&lt;/code&gt;, with evals reduced to cases B06 (which uses &lt;code&gt;scope: fenced_code&lt;/code&gt; for &lt;code&gt;Node::create(&lt;/code&gt;) and B07 and a new README for the skill.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To opt a check into code-only matching in a rubric:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-yaml"&gt;- kind: must_not_contain
-  scope: fenced_code
-  values: ['Node::create(']
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: April 29, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 10, 2026 (7 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;zorz (Point Blank)&lt;/li&gt;
-&lt;li&gt;vidit.anjaria (QED42)&lt;/li&gt;
-&lt;li&gt;sapatevaibhav (QED42)&lt;/li&gt;
-&lt;li&gt;alex ua (Zivtech)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3583218: Skill: working with the entity and field system</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3583218.md</link>
-      <guid isPermaLink="false">project/ai_best_practices#3583218</guid>
-      <category>Module maintainers</category>
-      <pubDate>Thu, 10 Dec 2026 10:39:05 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Major plan&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.0.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +323/−2 · py +128/−2 · md +114 · yml +53 · json +28&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/commit/5b134442600994771bd9b58a19c73d3462be6292"&gt;5b13444&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/work_items/3583218"&gt;#3583218&lt;/a&gt; · 3 contributors · 8 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 4&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 3 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Adds a &lt;code&gt;drupal-entity-fields&lt;/code&gt; skill to ai_best_practices. It tells AI agents that &lt;code&gt;$entity-&amp;gt;save()&lt;/code&gt; does not validate, so code that creates entities from outside data (imports, feeds, CSV, webhook payloads, drush commands, queue workers) must call &lt;code&gt;validate()&lt;/code&gt;, skip entities with violations, and only then save. The first draft covered entity types vs bundles, base vs configurable fields, access checking and field value access, but evals showed a clear gap only for validation, so the shipped skill was trimmed to that one rule. The same commit also lets eval authors restrict &lt;code&gt;must_not_contain&lt;/code&gt; checks to code, so correct answers that merely mention an anti-pattern in prose are no longer marked as failures.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New optional &lt;code&gt;scope&lt;/code&gt; field (&lt;code&gt;code&lt;/code&gt;, &lt;code&gt;fenced_code&lt;/code&gt;) on &lt;code&gt;must_not_contain&lt;/code&gt; eval checks; default behavior (whole response) is unchanged.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;skills/drupal-entity-fields/SKILL.md&lt;/code&gt; has top-level frontmatter (&lt;code&gt;name&lt;/code&gt;, &lt;code&gt;description&lt;/code&gt;) and a single worked example: loop over rows, &lt;code&gt;$storage-&amp;gt;create()&lt;/code&gt;, &lt;code&gt;$node-&amp;gt;validate()&lt;/code&gt;, log each violation via &lt;code&gt;getPropertyPath()&lt;/code&gt; and &lt;code&gt;getMessage()&lt;/code&gt;, &lt;code&gt;continue&lt;/code&gt; on violations, else &lt;code&gt;save()&lt;/code&gt;. Eval files for the skill sit beside it: two behavioral cases (B06 creating an article with validation, B07 a CSV product import where the prompt never mentions validation), rubrics, and static assertions (file exists, valid frontmatter, mentions &lt;code&gt;validate()&lt;/code&gt;, under 260 lines).&lt;/p&gt;
-&lt;p&gt;In &lt;code&gt;evals/scoring.py&lt;/code&gt;, &lt;code&gt;must_not_contain&lt;/code&gt; accepts &lt;code&gt;scope&lt;/code&gt;. With no &lt;code&gt;scope&lt;/code&gt; it matches the whole response as before. &lt;code&gt;scope: code&lt;/code&gt; matches fenced blocks and inline backtick spans. &lt;code&gt;scope: fenced_code&lt;/code&gt; matches fenced blocks only. This is implemented by the new &lt;code&gt;extract_code()&lt;/code&gt; and &lt;code&gt;check_must_not_contain_in_code()&lt;/code&gt;; an unknown scope raises &lt;code&gt;ValueError&lt;/code&gt;. Matching is case-insensitive substring. Limitations noted in CONTRIBUTING.md: unclosed fences count as prose, indented code blocks are not extracted, and &lt;code&gt;fenced_code&lt;/code&gt; misses forbidden code written only inline. The B06 rubric uses &lt;code&gt;scope: fenced_code&lt;/code&gt; for &lt;code&gt;Node::create(&lt;/code&gt;. The self-test script gained schema validation and unit tests for the new scope. The motivation was the review finding that correct agent output failed the old substring matcher because warnings such as &amp;quot;no &lt;code&gt;Node::create()&lt;/code&gt;&amp;quot; appeared in prose.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To ignore warnings in prose, add &lt;code&gt;scope&lt;/code&gt; to a &lt;code&gt;must_not_contain&lt;/code&gt; check in a rubric:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-yaml"&gt;- kind: must_not_contain
-  scope: fenced_code
-  values: ['\Drupal::entityTypeManager()']
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: April 5, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 10, 2026 (8 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Collaboration&lt;/h3&gt;
-&lt;p&gt;zorz tested the original MR locally in a Drupal CMS site, found the SKILL.md was over the 260 line limit, and showed that three of six behavioral &amp;quot;failures&amp;quot; were substring false positives from explanatory prose, not wrong code. That finding led to the follow-up &lt;code&gt;scope&lt;/code&gt; option for &lt;code&gt;must_not_contain&lt;/code&gt; and, together with later eval results, to trimming the skill to the validation rule.&lt;/p&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586855: UX: the "Provider" field on the External Moderation form needs help text</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586855.md</link>
-      <guid isPermaLink="false">project/ai#3586855</guid>
-      <pubDate>Thu, 10 Dec 2026 10:35:15 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +4/−2 · php +4/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/21606bd9dfa0e4926075212e1894ec947d80596a"&gt;21606bd&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586855"&gt;#3586855&lt;/a&gt; · 1 contributor · 10 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;On the AI External Moderation settings form, the &amp;quot;Provider&amp;quot; field was routinely misread as the provider performing the moderation. It is actually the provider whose prompts get moderated. The field is now labelled &amp;quot;Provider to moderate&amp;quot; and has help text explaining this. The &amp;quot;Model Order&amp;quot; label is now &amp;quot;Moderate using&amp;quot;, also with a short description.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The change is confined to &lt;code&gt;ModerationConfigurations::buildForm()&lt;/code&gt; in the AI module's moderation settings form. The &lt;code&gt;provider&lt;/code&gt; select gets the title &lt;code&gt;Provider to moderate&lt;/code&gt; and a &lt;code&gt;#description&lt;/code&gt;. The &lt;code&gt;model_title&lt;/code&gt; item gets the title &lt;code&gt;Moderate using&lt;/code&gt; and a &lt;code&gt;#description&lt;/code&gt; saying the models check prompts in the order they run. Only translatable strings change; no config keys, form element keys, or behavior are touched. The new wording follows what the issue reporter proposed.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 11, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 10, 2026 (28 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;pray_12&lt;/li&gt;
-&lt;li&gt;ultimike (DrupalEasy)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586872: Share the video viewer, its styles and the file helpers of the AI API Explorers</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586872.md</link>
-      <guid isPermaLink="false">project/ai#3586872</guid>
-      <category>Module maintainers</category>
-      <category>Front-end developers</category>
-      <pubDate>Thu, 10 Dec 2026 09:34:48 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Minor task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 29 files, +376/−721 · php +219/−456 · js +89/−189 · css +42/−76 · twig +26&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/3a7530a8796e540a03bf83ccc3970efca4ff2a9c"&gt;3a7530a&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586872"&gt;#3586872&lt;/a&gt; · 1 contributor · 18 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The AI API Explorer now has one shared video player, with its styles and script, used by both the Image to Video and Image and Audio to Video explorers. Previously each explorer carried its own copy. The look and behavior are meant to stay the same. The only visible difference is the CSS class names on the video player, its facts line and its container.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers and front-end developers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Video player classes in the Image to Video and Image and Audio to Video explorers are now &lt;code&gt;.aie-video__*&lt;/code&gt; instead of per-explorer prefixes such as &lt;code&gt;.aie-image-to-video__video&lt;/code&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;ExplorerUi::video()&lt;/code&gt;, &lt;code&gt;ExplorerUi::videoMimeType()&lt;/code&gt;, &lt;code&gt;ExplorerUi::videoFilename()&lt;/code&gt;, &lt;code&gt;ExplorerUi::videoTypeLabel()&lt;/code&gt;, the &lt;code&gt;ai_api_explorer_video&lt;/code&gt; theme hook, and &lt;code&gt;Drupal.aieFormatLength()&lt;/code&gt; / &lt;code&gt;Drupal.aieFormatShape()&lt;/code&gt; in the &lt;code&gt;media&lt;/code&gt; library.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;ExplorerUi::video()&lt;/code&gt; sits beside &lt;code&gt;image()&lt;/code&gt; and &lt;code&gt;audio()&lt;/code&gt; and renders the new &lt;code&gt;ai_api_explorer_video&lt;/code&gt; theme hook (preprocess &lt;code&gt;template_preprocess_ai_api_explorer_video()&lt;/code&gt;). It takes the URL, MIME type, download filename, label, and optional width and height. It builds the &amp;quot;Download @type&amp;quot; button and attaches the &lt;code&gt;ai_api_explorer/media&lt;/code&gt; library. The preprocess sets one &lt;code&gt;--aie-video-ratio&lt;/code&gt; custom property from the width and height so the box keeps its shape before the video loads. The MIME detection, download filename and type label logic moved from the two generators into &lt;code&gt;ExplorerUi::videoMimeType()&lt;/code&gt;, &lt;code&gt;videoFilename()&lt;/code&gt; and &lt;code&gt;videoTypeLabel()&lt;/code&gt;. &lt;code&gt;videoMimeType()&lt;/code&gt; takes an optional callable that returns the binary, so the file is only read for sniffing when the header and extension say nothing.&lt;/p&gt;
-&lt;p&gt;In &lt;code&gt;css/explorer-media.css&lt;/code&gt; the shared rules live under &lt;code&gt;.aie-video__player&lt;/code&gt;, &lt;code&gt;__video&lt;/code&gt; and &lt;code&gt;__facts&lt;/code&gt;. Each explorer stylesheet keeps only its layout rules. In &lt;code&gt;js/explorer-media.js&lt;/code&gt; the new &lt;code&gt;Drupal.behaviors.aieVideo&lt;/code&gt; fills the facts line (&lt;code&gt;[data-aie-video]&lt;/code&gt;, &lt;code&gt;[data-aie-video-facts]&lt;/code&gt;) and pauses other &lt;code&gt;video&lt;/code&gt; and &lt;code&gt;audio&lt;/code&gt; elements when one plays. &lt;code&gt;Drupal.aieFormatLength()&lt;/code&gt; is defined in the shared explorer script and &lt;code&gt;Drupal.aieFormatShape()&lt;/code&gt; in &lt;code&gt;explorer-media.js&lt;/code&gt;. The two explorer scripts now call these instead of their own &lt;code&gt;formatLength()&lt;/code&gt; and &lt;code&gt;formatShape()&lt;/code&gt;. The old &lt;code&gt;aieI2vVideo&lt;/code&gt; and &lt;code&gt;aieIavVideo&lt;/code&gt; behaviors are removed.&lt;/p&gt;
-&lt;p&gt;On the PHP side, &lt;code&gt;AiApiExplorerPluginBase&lt;/code&gt; gains protected &lt;code&gt;runFile()&lt;/code&gt; and &lt;code&gt;fileStorage()&lt;/code&gt; plus the nullable &lt;code&gt;$entityTypeManager&lt;/code&gt; property. The per-explorer copies (including the property declarations in Image to Video and Image Classification) were removed. &lt;code&gt;fileStorage()&lt;/code&gt; throws a &lt;code&gt;LogicException&lt;/code&gt; when the explorer was not created through the &lt;code&gt;plugin.manager.ai_api_explorer&lt;/code&gt; service.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Custom CSS or JS targeting the old per-explorer video classes or data attributes needs updating. For example, &lt;code&gt;.aie-image-to-video__video&lt;/code&gt; and &lt;code&gt;[data-aie-i2v-video]&lt;/code&gt; become &lt;code&gt;.aie-video__video&lt;/code&gt; and &lt;code&gt;[data-aie-video]&lt;/code&gt;. A custom explorer that needs a video can call:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;ExplorerUi::video($url, $mime_type, $filename, $label, $width, $height);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 16, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 10, 2026 (23 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
-&lt;li&gt;ajabhinavjha30 (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
-&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
-&lt;li&gt;ahmad khader (Vardot)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3583106: Let an input say null is a value: a nullable flag for input definitions</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583106.md</link>
-      <guid isPermaLink="false">project/tool#3583106</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 09 Dec 2026 21:58:44 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 27 files, +1199/−52 · php +1162/−45 · md +37/−7&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/commit/a0a9731e3f7565f6fa6a6bbf68a9cb7a8b753f50"&gt;a0a9731&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/tool/-/work_items/3583106"&gt;#3583106&lt;/a&gt; · 1 contributor · 16 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Tool input definitions can now declare &lt;code&gt;nullable: TRUE&lt;/code&gt;, so null is a real value rather than meaning &amp;quot;not given&amp;quot;. By default nothing changes: an optional input sent as null still reads as its default, and a required input sent as null still fails. With the flag, the tool receives NULL, which lets it tell &amp;quot;clear this field&amp;quot; from &amp;quot;leave it unchanged&amp;quot;. The flag works on optional and required inputs, and inside maps and lists. Method tools also map &lt;code&gt;?T $x = &amp;lt;scalar default&amp;gt;&lt;/code&gt; to a nullable input, which changes what such methods receive when a caller sends null.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; Method tools: a native nullable parameter with a scalar default (e.g. &lt;code&gt;?int $limit = 10&lt;/code&gt;) is now advertised as nullable, so sending null gives the method NULL instead of the default.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;InputDefinitionInterface::isNullable()&lt;/code&gt; and &lt;code&gt;setNullable()&lt;/code&gt;, plus a trailing &lt;code&gt;$nullable = FALSE&lt;/code&gt; constructor parameter on &lt;code&gt;InputDefinition&lt;/code&gt;, &lt;code&gt;ListInputDefinition&lt;/code&gt;, &lt;code&gt;MapInputDefinition&lt;/code&gt; and &lt;code&gt;EntityInputDefinition&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;InputDefinitionInterface&lt;/code&gt; gets &lt;code&gt;isNullable()&lt;/code&gt; and &lt;code&gt;setNullable()&lt;/code&gt;, implemented through &lt;code&gt;InputDefinitionTrait&lt;/code&gt; and stored in the definition array. The constructors of the four input definition classes take a trailing &lt;code&gt;bool $nullable = FALSE&lt;/code&gt;, mirroring the output side from &lt;a href="https://www.drupal.org/node/3583043"&gt;#3583043&lt;/a&gt;. &lt;code&gt;ListDefinitionBase&lt;/code&gt; clears the flag on the list's item definition and puts it on the list itself, as outputs do.&lt;/p&gt;
-&lt;p&gt;In &lt;code&gt;TypedInputsTrait&lt;/code&gt;, a new &lt;code&gt;nullIsValue()&lt;/code&gt; decides whether null is a value: the input must be nullable and must not declare &lt;code&gt;NotNull&lt;/code&gt;, or &lt;code&gt;NotBlank&lt;/code&gt; without &lt;code&gt;allowNull&lt;/code&gt;, which switch the flag off. When it is true, an explicit NULL is returned by &lt;code&gt;getInputValue()&lt;/code&gt;, &lt;code&gt;getInputData()&lt;/code&gt; and the executable values rather than being replaced by the default, and &lt;code&gt;validateInputValue()&lt;/code&gt; and the required check skip it. A required nullable input must still be set explicitly. Inside a map, a null in an optional, non-nullable property is dropped so it gets the property's default; a list item null remains a violation unless the item definition is nullable. &lt;code&gt;EffectiveDataDefinition&lt;/code&gt; adds no &lt;code&gt;NotNull&lt;/code&gt; for a nullable input, and &lt;code&gt;InputOutputDefinitionNormalizer&lt;/code&gt; publishes &lt;code&gt;[T, &amp;quot;null&amp;quot;]&lt;/code&gt; for it, keeping a required one in the parent's &lt;code&gt;required&lt;/code&gt; list.&lt;/p&gt;
-&lt;p&gt;In &lt;code&gt;TypedMethodDescriber&lt;/code&gt;, a parameter whose native type allows null and which has a scalar default is marked nullable, and &lt;code&gt;TypedInvocationTrait&lt;/code&gt; passes the NULL through instead of letting PHP apply the default. An untyped parameter with a non-NULL default still gets &lt;code&gt;NotNull&lt;/code&gt;. A key with a nullable type in an &lt;code&gt;array{...}&lt;/code&gt; docblock shape becomes a nullable map property. &lt;code&gt;InputTypeCoercionSubscriber&lt;/code&gt; turns an empty string on an optional nullable non-string input into the default rather than NULL. In the plugin forms, an empty field on an unset nullable input stays unset in &lt;code&gt;ConfigureToolPluginForm&lt;/code&gt;, and &lt;code&gt;ExecuteToolPluginForm&lt;/code&gt; reports a required nullable input left empty as an element error.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To make null a value on an input, set the new flag:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;'summary' =&amp;gt; new InputDefinition(
-  data_type: 'string',
-  label: new TranslatableMarkup('Summary'),
-  description: new TranslatableMarkup('The new summary, or null to clear it.'),
-  required: FALSE,
-  nullable: TRUE,
-),
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Method tools: &lt;code&gt;?int $limit = 10&lt;/code&gt; is now nullable, so sending null gives the method NULL rather than &lt;code&gt;10&lt;/code&gt;. Leaving the input out still gives &lt;code&gt;10&lt;/code&gt;. If the method cannot take null, drop the &lt;code&gt;?&lt;/code&gt; from the type.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: October 19, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (1 month later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
-&lt;li&gt;michaellander&lt;/li&gt;
-&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
-&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3585963: GET /mcp is redirected to the language-prefixed path on multilingual sites</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585963.md</link>
-      <guid isPermaLink="false">project/mcp_server#3585963</guid>
-      <pubDate>Wed, 09 Dec 2026 20:45:13 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +12/−0 · php +8 · yml +4&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/887dc1ee9ed1ee7326951562f0ddaa3789bbca50"&gt;887dc1e&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585963"&gt;#3585963&lt;/a&gt; · 1 contributor · 8 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;On multilingual sites using a language path prefix for every language together with the Redirect module's &amp;quot;Enforce clean and canonical URLs&amp;quot;, authenticated &lt;code&gt;GET /mcp&lt;/code&gt; requests were answered with a 301 to a prefixed URL such as &lt;code&gt;/en/mcp&lt;/code&gt;. That broke MCP clients, since Streamable HTTP uses GET to open the server-to-client stream. The MCP endpoint is no longer redirected.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The &lt;code&gt;mcp_server.handle&lt;/code&gt; route in &lt;code&gt;mcp_server.routing.yml&lt;/code&gt; now has &lt;code&gt;_disable_route_normalizer: TRUE&lt;/code&gt; in its defaults, which makes Redirect's route normalizer skip it. Anonymous requests got a 401 before the redirect and POST requests were not redirected, so only authenticated GET requests were affected. Because &lt;code&gt;McpRouteSubscriber&lt;/code&gt; only alters the path for &lt;code&gt;mcp_server.base_path&lt;/code&gt;, the default carries over to a customized path. A kernel test, &lt;code&gt;testRouteNormalizerDisabled()&lt;/code&gt; in &lt;code&gt;McpRouteSubscriberKernelTest&lt;/code&gt;, checks the default on the rebuilt route. The optional &lt;code&gt;default_url_options: { path_processing: FALSE }&lt;/code&gt; idea from the issue was not part of the commit, so generated URLs for the route may still carry a language prefix.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 7, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (1 month later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;cmoeser (Pare &amp;amp; Co)&lt;/li&gt;
-&lt;li&gt;julien&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3585970: Maintenance mode answers /mcp with an HTML page and logs out the token's account</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585970.md</link>
-      <guid isPermaLink="false">project/mcp_server#3585970</guid>
-      <pubDate>Wed, 09 Dec 2026 20:39:18 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +204/−0 · php +195 · yml +9&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/27bc860de32afc3c7e17f20feb8f8e089760b269"&gt;27bc860&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585970"&gt;#3585970&lt;/a&gt; · 1 contributor · 15 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;When a site is in maintenance mode, requests to the &lt;code&gt;/mcp&lt;/code&gt; endpoint now get an MCP-formatted answer instead of core's HTML 503 page. Connected agents can read the site's maintenance message and tell the user to retry shortly. The account behind the token is also no longer logged out, so with Simple OAuth the tokens are not revoked and agents do not have to reconnect after a deploy.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;A new &lt;code&gt;McpMaintenanceModeSubscriber&lt;/code&gt; (registered as &lt;code&gt;mcp_server.maintenance_mode_subscriber&lt;/code&gt;, taking &lt;code&gt;@maintenance_mode&lt;/code&gt;) listens on &lt;code&gt;MaintenanceModeEvents::MAINTENANCE_MODE_REQUEST&lt;/code&gt; at priority -800, the same approach as core's &lt;code&gt;JsonapiMaintenanceModeSubscriber&lt;/code&gt;. Core's user module calls &lt;code&gt;user_logout()&lt;/code&gt; at -900 and the HTML page is rendered later, so setting a response here stops the event before either runs. Only requests whose route is &lt;code&gt;mcp_server.handle&lt;/code&gt; are handled; other routes keep core's behavior.&lt;/p&gt;
-&lt;p&gt;The site maintenance message is converted from HTML to text with &lt;code&gt;PlainTextOutput::renderFromHtml()&lt;/code&gt;. For a JSON-RPC &lt;code&gt;tools/call&lt;/code&gt; request with a non-null &lt;code&gt;id&lt;/code&gt;, the response is HTTP 200 with a tool result &lt;code&gt;{content: [{type: text, text: &amp;lt;message&amp;gt;}], isError: true}&lt;/code&gt;, which clients pass to the model. Any other method, or a body that cannot be parsed, gets a JSON-RPC error with code &lt;code&gt;-32000&lt;/code&gt; and the same message, HTTP 503. Both responses carry &lt;code&gt;Retry-After: 60&lt;/code&gt;. Anonymous requests are unchanged, since route access returns 401 before maintenance mode is checked. Kernel tests cover both response shapes, the escaped site name, that the user stays authenticated, and that other routes are untouched.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 22, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (17 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
-&lt;li&gt;f0ns (Webhaven)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3585962: ToolDefinition::withDerivative() cannot override openWorld, so every bridged tool is open-world</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585962.md</link>
-      <guid isPermaLink="false">project/mcp_server#3585962</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 09 Dec 2026 20:29:10 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +7/−2 · php +7/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/42bdc86d86e19819f46f49b95fc2819aa0381a9d"&gt;42bdc86&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585962"&gt;#3585962&lt;/a&gt; · 1 contributor · 7 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Tools derived through MCP Server's deriver mechanism, such as those bridged from Tool API, always advertised &lt;code&gt;openWorldHint: true&lt;/code&gt; in &lt;code&gt;tools/list&lt;/code&gt;, even when they only touch the site's own content. Derivers can now override that hint per tool, so a read-only local tool can report itself as not open-world. The MCP Server Tool Bridge still has to pass the value in a follow-up.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;ToolDefinition::withDerivative()&lt;/code&gt; gains optional &lt;code&gt;?bool $openWorld = NULL&lt;/code&gt; argument; existing callers are unaffected.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;ToolDefinition::withDerivative()&lt;/code&gt; previously let a deriver override &lt;code&gt;readOnly&lt;/code&gt;, &lt;code&gt;destructive&lt;/code&gt; and &lt;code&gt;idempotent&lt;/code&gt;, but hard-copied &lt;code&gt;openWorld&lt;/code&gt; from the base definition. Bridged Tool API tools inherit the &lt;code&gt;#[Tool]&lt;/code&gt; default of &lt;code&gt;TRUE&lt;/code&gt;, and there was no way to change it. The method now takes a trailing &lt;code&gt;?bool $openWorld = NULL&lt;/code&gt; and applies &lt;code&gt;$openWorld ?? $this-&amp;gt;openWorld&lt;/code&gt;, matching the other three hints. &lt;code&gt;ToolDefinitionTest&lt;/code&gt; was updated to assert the override and the fallback to the base value when &lt;code&gt;NULL&lt;/code&gt; is passed. This change alone does not alter any tool's output; callers must pass the argument.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Deriver code can now pass the new argument, for example:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;$derivative = $base-&amp;gt;withDerivative(
-  // ...existing arguments...
-  openWorld: FALSE,
-);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 6, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (1 month later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;cmoeser (Pare &amp;amp; Co)&lt;/li&gt;
-&lt;li&gt;tbcs (FivePaths, LLC.)&lt;/li&gt;
-&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586882: ai_automators tools declare outputs as core ContextDefinition, which Tool API 1.0.0-rc1 no longer accepts</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586882.md</link>
-      <guid isPermaLink="false">project/ai#3586882</guid>
-      <category>Site owners</category>
-      <pubDate>Wed, 09 Dec 2026 18:26:51 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 4 files, +74/−3 · php +71/−3 · json +3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/bec2efa6e9a4290074f0e969c04bf99d658cb789"&gt;bec2efa&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586882"&gt;#3586882&lt;/a&gt; · 1 contributor · 17 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The six Tool API tools in &lt;code&gt;ai_automators&lt;/code&gt; declared their outputs in a form that Tool API 1.0.0-rc1 no longer accepts. With the old code, enabling &lt;code&gt;ai_automators&lt;/code&gt; on a site running that Tool API version would break loading of every tool on the site, not just the automator ones. The outputs now use the Tool API's own output definition class, and each output has a description.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Requirements:&lt;/strong&gt; &lt;code&gt;drupal/ai&lt;/code&gt; now declares a composer conflict with &lt;code&gt;drupal/tool&lt;/code&gt; older than 1.0.0-beta9.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The tools in &lt;code&gt;modules/ai_automators/src/Plugin/tool/Tool/&lt;/code&gt; (&lt;code&gt;DeleteAutomator&lt;/code&gt;, &lt;code&gt;GetAutomator&lt;/code&gt;, &lt;code&gt;ListAutomatorTypes&lt;/code&gt;, &lt;code&gt;ListAutomators&lt;/code&gt;, &lt;code&gt;ListTokens&lt;/code&gt;, &lt;code&gt;SaveAutomator&lt;/code&gt;) declared 40 outputs as core &lt;code&gt;Drupal\Core\Plugin\Context\ContextDefinition&lt;/code&gt;. Tool API converts these during discovery through a deprecated path that is removed before 1.0.0-rc1. After that, &lt;code&gt;ToolDefinition::addOutputDefinition()&lt;/code&gt; accepts only &lt;code&gt;Drupal\tool\TypedData\OutputDefinitionInterface&lt;/code&gt;. Because plugin discovery builds every definition, a &lt;code&gt;TypeError&lt;/code&gt; would break all tools. The outputs are now declared as &lt;code&gt;Drupal\tool\TypedData\OutputDefinition&lt;/code&gt;, which has existed since tool 1.0.0-beta9 and so also works with current betas. Data types, labels and &lt;code&gt;required: FALSE&lt;/code&gt; are unchanged. &lt;code&gt;OutputDefinition&lt;/code&gt; requires a description, so each output has one, and the descriptions for &lt;code&gt;ListAutomatorTypes&lt;/code&gt; and &lt;code&gt;ListTokens&lt;/code&gt; explain the behavior in each mode. &lt;code&gt;composer.json&lt;/code&gt; adds a &lt;code&gt;conflict&lt;/code&gt; on &lt;code&gt;drupal/tool&lt;/code&gt; &lt;code&gt;&amp;lt;1.0.0-beta9&lt;/code&gt;. A new kernel test, &lt;code&gt;ToolOutputDefinitionsTest&lt;/code&gt;, reads the &lt;code&gt;#[Tool]&lt;/code&gt; attribute on each class by reflection to check the declared outputs. It has to do this because discovery would hide unconverted outputs until the conversion is removed.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 17, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (21 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;michaellander&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586735: Token usage silently discarded for all Symfony-backed providers</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586735.md</link>
-      <guid isPermaLink="false">project/ai#3586735</guid>
-      <pubDate>Wed, 09 Dec 2026 16:59:27 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +157/−0 · php +157&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/c690165b31f0afad35a6136e04bec50a8278f9ac"&gt;c690165&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586735"&gt;#3586735&lt;/a&gt; · 1 contributor · 15 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Token usage reported for chat calls going through Symfony-backed providers (such as the Generic and Gemini bridges) was always blank, so input, output and total token counts were lost. The AI module now reads those counts correctly, so anything consuming token usage from these providers gets real numbers.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;InputOutputConverter::extractTokenUsage()&lt;/code&gt; only handled &lt;code&gt;token_usage&lt;/code&gt; metadata when it was an array. The Symfony bridges store a &lt;code&gt;TokenUsage&lt;/code&gt; object there, so the &lt;code&gt;is_array()&lt;/code&gt; guard failed and an empty &lt;code&gt;TokenUsageDto&lt;/code&gt; was returned. The method now first checks &lt;code&gt;instanceof TokenUsageInterface&lt;/code&gt;, which covers both &lt;code&gt;TokenUsage&lt;/code&gt; and &lt;code&gt;TokenUsageAggregation&lt;/code&gt; (used for streamed responses), and maps &lt;code&gt;getPromptTokens()&lt;/code&gt;, &lt;code&gt;getCompletionTokens()&lt;/code&gt;, &lt;code&gt;getTotalTokens()&lt;/code&gt;, &lt;code&gt;getThinkingTokens()&lt;/code&gt;, &lt;code&gt;getCachedTokens()&lt;/code&gt;, &lt;code&gt;getCacheCreationTokens()&lt;/code&gt; and &lt;code&gt;getToolTokens()&lt;/code&gt; to &lt;code&gt;input&lt;/code&gt;, &lt;code&gt;output&lt;/code&gt;, &lt;code&gt;total&lt;/code&gt;, &lt;code&gt;reasoning&lt;/code&gt;, &lt;code&gt;cached&lt;/code&gt;, &lt;code&gt;cachedWrite&lt;/code&gt; and &lt;code&gt;toolUse&lt;/code&gt;. The array branch is kept for legacy &lt;code&gt;AiProviderClientBase&lt;/code&gt; providers, and absent usage still yields an empty DTO. Tests cover the object, aggregation, tool call result, legacy array and absent cases.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 12, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (2 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;csakiistvan (1xINTERNET)&lt;/li&gt;
-&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
-&lt;li&gt;ahmad khader (Vardot)&lt;/li&gt;
-&lt;li&gt;mxr576 (Pronovix)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586087: 1.3.x and 1.4.x both ship ai_agents_post_update_10003() with different updates, so upgrades skip one</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-agents/3586087.md</link>
-      <guid isPermaLink="false">project/ai_agents#3586087</guid>
-      <category>Site owners</category>
-      <pubDate>Wed, 09 Dec 2026 12:02:21 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +172/−0 · php +172&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/commit/06b5b988632e44667d59358ec3a6969cc2117bba"&gt;06b5b98&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_agents/-/work_items/3586087"&gt;#3586087&lt;/a&gt; · 1 contributor · 14 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Both ai_agents 1.3.x and 1.4.x shipped a different &lt;code&gt;ai_agents_post_update_10003()&lt;/code&gt;. Drupal records post updates by name, so a site that had already run the 1.3.x one skipped the 1.4.x one, and never got the short term memory defaults on its agents. Sites going from 1.2.x or earlier straight to 1.4.x never got the &lt;code&gt;max_loops_message&lt;/code&gt; fix. A new post update on 1.4.x applies both sets of defaults, so running database updates after upgrading now leaves every agent with all values present.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; New post update &lt;code&gt;ai_agents_post_update_14001()&lt;/code&gt; fills in missing &lt;code&gt;max_loops_message&lt;/code&gt;, &lt;code&gt;short_term_memory_plugin&lt;/code&gt; and &lt;code&gt;short_term_memory_config&lt;/code&gt; on existing agents.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The commit message calls the new update &lt;code&gt;10004&lt;/code&gt;, but the merged code adds &lt;code&gt;ai_agents_post_update_14001()&lt;/code&gt; in &lt;code&gt;ai_agents.post_update.php&lt;/code&gt;. The existing 1.4.x &lt;code&gt;10003&lt;/code&gt; is left untouched for sites that already ran it. The new function loops over &lt;code&gt;ai_agents.ai_agent.*&lt;/code&gt; config and, for each of &lt;code&gt;max_loops_message&lt;/code&gt; (&lt;code&gt;''&lt;/code&gt;), &lt;code&gt;short_term_memory_plugin&lt;/code&gt; (&lt;code&gt;''&lt;/code&gt;) and &lt;code&gt;short_term_memory_config&lt;/code&gt; (&lt;code&gt;[]&lt;/code&gt;), sets the default only when &lt;code&gt;$config-&amp;gt;get($key) === NULL&lt;/code&gt;, saving only if something changed. Existing values are kept and the update is safe to repeat.&lt;/p&gt;
-&lt;p&gt;A code comment sets a numbering convention: post updates are numbered 13xxx on 1.3.x and 14xxx on 1.4.x so the branches cannot clash again. A new kernel test, &lt;code&gt;PostUpdate14001Test&lt;/code&gt;, starts from a 1.3.x-style state with &lt;code&gt;10003&lt;/code&gt; already recorded, and checks that &lt;code&gt;14001&lt;/code&gt; is pending, fills missing values, preserves configured values and is idempotent.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Run &lt;code&gt;drush updb&lt;/code&gt; (or &lt;code&gt;/update.php&lt;/code&gt;) after updating to a 1.4.x release containing this change. Module authors with branches of ai_agents should avoid reusing post update numbers across branches.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 17, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (22 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;cadence96 (SeeD EM)&lt;/li&gt;
-&lt;li&gt;prabha1997 (QED42)&lt;/li&gt;
-&lt;li&gt;akhil babu (QED42)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586914: Audio to Text automators silently skip .wav, .m4a and .ogg files</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586914.md</link>
-      <guid isPermaLink="false">project/ai#3586914</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 09 Dec 2026 09:20:42 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 1.5.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +268/−8 · php +268/−8&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/c4f66fbf9e2c39e8a4b80ecbef58dbd548ceca43"&gt;c4f66fb&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586914"&gt;#3586914&lt;/a&gt; · 1 contributor · 12 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;AI Automators' Audio to Text rules (&lt;code&gt;LlmAudioToTextLong&lt;/code&gt;, &lt;code&gt;LlmAudioToStringLong&lt;/code&gt;, &lt;code&gt;LlmAudioToTextWithSummary&lt;/code&gt;) silently ignored &lt;code&gt;.wav&lt;/code&gt;, &lt;code&gt;.m4a&lt;/code&gt; and &lt;code&gt;.ogg&lt;/code&gt; files, leaving the target field empty. Drupal stores those uploads as &lt;code&gt;audio/x-wav&lt;/code&gt;, &lt;code&gt;audio/mp4&lt;/code&gt; and &lt;code&gt;audio/ogg&lt;/code&gt;, which the rule did not accept. These files are now transcribed, and a file that is still skipped because of its MIME type produces a warning in the log.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;AudioToText::ALLOWED_AUDIO_MIME_TYPES&lt;/code&gt; constant and overridable protected &lt;code&gt;allowedMimeTypes()&lt;/code&gt; method.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;AudioToText::generate()&lt;/code&gt; previously checked the file MIME type against a hardcoded list of &lt;code&gt;audio/mpeg&lt;/code&gt;, &lt;code&gt;audio/aac&lt;/code&gt; and &lt;code&gt;audio/wav&lt;/code&gt;. The list now lives in a new &lt;code&gt;ALLOWED_AUDIO_MIME_TYPES&lt;/code&gt; constant: &lt;code&gt;audio/aac&lt;/code&gt;, &lt;code&gt;audio/flac&lt;/code&gt;, &lt;code&gt;audio/mp4&lt;/code&gt;, &lt;code&gt;audio/mpeg&lt;/code&gt;, &lt;code&gt;audio/ogg&lt;/code&gt;, &lt;code&gt;audio/wav&lt;/code&gt;, &lt;code&gt;audio/webm&lt;/code&gt; and &lt;code&gt;audio/x-wav&lt;/code&gt;. &lt;code&gt;audio/wav&lt;/code&gt; is kept for files whose MIME type was set by something other than Drupal's guesser. The issue also floated accepting any &lt;code&gt;audio/*&lt;/code&gt; type, but the fix uses an explicit list.&lt;/p&gt;
-&lt;p&gt;The list is returned by a new protected &lt;code&gt;allowedMimeTypes()&lt;/code&gt; method, so subclasses can widen or narrow it for a provider that accepts more or fewer formats. When a file's MIME type is not in the list, &lt;code&gt;generate()&lt;/code&gt; now logs a warning through &lt;code&gt;$this-&amp;gt;logger&lt;/code&gt; (file name, field name, the MIME type, the allowed list) and continues to the next file. It no longer skips silently. A new kernel test, &lt;code&gt;AudioToTextMimeTypesTest&lt;/code&gt;, covers the accepted types, the logged skip, and that the list matches what the core MIME guesser returns for common extensions.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 25, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 9, 2026 (13 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;ajabhinavjha30 (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;

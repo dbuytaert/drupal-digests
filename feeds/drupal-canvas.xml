@@ -5,6 +5,127 @@
     <description>Stay informed about developments in Drupal Canvas.</description>
     <link>https://www.drupal.org/project/canvas</link>
     <item>
+      <title>#3592400: Support the login command in the Canvas CLI OAuth Setup recipe</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592400.md</link>
+      <guid isPermaLink="false">project/canvas#3592400</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Mon, 14 Dec 2026 17:11:53 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 16 files, +351/−115 · php +98/−14 · yml +86/−5 · js +82/−69 · md +74/−25 · example +11/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/529830aa629a50b5aa65839c98ff55540c477d34"&gt;529830a&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592400"&gt;#3592400&lt;/a&gt; · 1 contributor · 5 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The Canvas CLI OAuth Setup recipe (&lt;code&gt;canvas_oauth/recipes/cli_setup&lt;/code&gt;) now also sets up a &lt;code&gt;cli-login&lt;/code&gt; consumer for the CLI's interactive &lt;code&gt;canvas login&lt;/code&gt; command (Authorization Code grant with PKCE and refresh tokens), alongside the existing Client Credentials consumer. On a site that has applied the recipe, a developer can run &lt;code&gt;npx canvas login --site-url https://example.com&lt;/code&gt; with no client ID or scope flags. Access tokens expire after 5 minutes and refresh tokens after 8 hours by default, adjustable by editing the consumer at &lt;code&gt;/admin/config/services/consumer&lt;/code&gt;. The user approving the login needs the Simple OAuth permission Grant OAuth2 codes.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Requirements:&lt;/strong&gt; &lt;code&gt;canvas_oauth&lt;/code&gt; now requires &lt;code&gt;simple_oauth&lt;/code&gt; &amp;gt;=6.1.0 (was &amp;gt;=6.0.0).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; The &lt;code&gt;cli_setup&lt;/code&gt; recipe now also creates a &lt;code&gt;cli-login&lt;/code&gt; consumer (Authorization Code + Refresh Token, PKCE, public client, redirect &lt;code&gt;http://localhost:4444/callback&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;CliSetupRecipeSubscriber&lt;/code&gt; event subscriber adds site-specific media create scopes to both recipe consumers.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The new consumer content file &lt;code&gt;recipes/cli_setup/content/consumer/cli-login.yml&lt;/code&gt; has client ID &lt;code&gt;cli-login&lt;/code&gt;, non-confidential, PKCE enabled, grant types &lt;code&gt;authorization_code&lt;/code&gt; and &lt;code&gt;refresh_token&lt;/code&gt;, and redirect URI &lt;code&gt;http://localhost:4444/callback&lt;/code&gt;. Its &lt;code&gt;authorization_code_scopes&lt;/code&gt; list the static Canvas scopes. Media create scopes depend on the site's media types, so they are no longer hardcoded in the existing client credentials consumer either (&lt;code&gt;canvas_media_document_create&lt;/code&gt; and &lt;code&gt;canvas_media_image_create&lt;/code&gt; were removed from it). The new &lt;code&gt;Drupal\canvas_oauth\EventSubscriber\CliSetupRecipeSubscriber&lt;/code&gt; listens to &lt;code&gt;PreEntityImportEvent&lt;/code&gt; while a recipe is applying. For both recipe consumers (matched by UUID) it appends every &lt;code&gt;canvas_media_*_create&lt;/code&gt; scope that &lt;code&gt;canvas_oauth&lt;/code&gt; created and that is enabled for the relevant grant type. This also makes the recipe work with custom media bundle IDs, which the updated &lt;code&gt;CliSetupRecipeTest&lt;/code&gt; now covers with a data provider.&lt;/p&gt;
+&lt;p&gt;On the CLI side, &lt;code&gt;discoverAuth()&lt;/code&gt; no longer takes a client ID override and no longer throws when the client ID can't be discovered. &lt;code&gt;DiscoveredAuth.clientId&lt;/code&gt; is now optional. In &lt;code&gt;canvas login&lt;/code&gt;, the client ID resolves in this order: &lt;code&gt;--client-id&lt;/code&gt;, configured &lt;code&gt;CANVAS_CLIENT_ID&lt;/code&gt;, the &lt;code&gt;X-Consumer-ID&lt;/code&gt; header from discovery, then the default &lt;code&gt;cli-login&lt;/code&gt;. The scope resolves in this order: &lt;code&gt;--scope&lt;/code&gt;, &lt;code&gt;CANVAS_SCOPE&lt;/code&gt;, discovery's &lt;code&gt;scopes_supported&lt;/code&gt;, then an empty string. An empty scope makes the request fall back to the consumer's default Authorization Code scopes. The previous fallback to &lt;code&gt;getDefaultScope(false)&lt;/code&gt; was removed. A changeset marks &lt;code&gt;@drupal-canvas/cli&lt;/code&gt; as a minor bump.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Update to &lt;code&gt;simple_oauth&lt;/code&gt; 6.1.0 or later (&lt;code&gt;composer require drupal/simple_oauth:^6.1.0&lt;/code&gt;). To use the new login consumer on an existing site, apply the recipe:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-shell"&gt;dr recipe modules/contrib/canvas/modules/canvas_oauth/recipes/cli_setup
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Then run &lt;code&gt;npx canvas login --site-url https://example.com&lt;/code&gt;. If you previously used client credentials, remove the old &lt;code&gt;CANVAS_CLIENT_ID&lt;/code&gt; from your shell, &lt;code&gt;.env&lt;/code&gt; or &lt;code&gt;~/.canvasrc&lt;/code&gt;. Otherwise login will use it instead of &lt;code&gt;cli-login&lt;/code&gt;. For a custom login consumer, set &lt;code&gt;CANVAS_CLIENT_ID&lt;/code&gt; or pass &lt;code&gt;--client-id&lt;/code&gt;. Custom consumers should also have the Refresh Token grant enabled.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 19, 2026&lt;/li&gt;
+&lt;li&gt;First commit: December 9, 2026 (20 days later)&lt;/li&gt;
+&lt;li&gt;Last commit: December 14, 2026 (4 days and 2 commits later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;wotnak (Smartbees)&lt;/li&gt;
+&lt;li&gt;phenaproxima (Acquia)&lt;/li&gt;
+&lt;li&gt;balintbrews (Acquia)&lt;/li&gt;
+&lt;li&gt;hooroomoo (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3592520: The page data form requests the default page variant for users without "administer page template", logging an access denied</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592520.md</link>
+      <guid isPermaLink="false">project/canvas#3592520</guid>
+      <pubDate>Mon, 14 Dec 2026 14:01:42 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +88/−1 · js +88/−1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/b19d426c20a15f7237f6bd756e1fd16588e646e2"&gt;b19d426&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592520"&gt;#3592520&lt;/a&gt; · 1 contributor · 3 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Users who can edit pages in Canvas but lack the &amp;quot;administer page template&amp;quot; permission, such as department editors, no longer trigger an &amp;quot;access denied&amp;quot; warning in the Drupal log each time the editor opens. Nothing changed in the UI. The log noise, and test runs that fail on logged warnings, go away.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;PageDataForm.tsx&lt;/code&gt; called &lt;code&gt;useGetDefaultPageVariantQuery()&lt;/code&gt; unconditionally, hitting &lt;code&gt;GET /canvas/api/v0/settings/default-page-variant&lt;/code&gt;, which requires &amp;quot;administer page template&amp;quot;. It now passes &lt;code&gt;{ skip: !hasPermission('pageVariants') }&lt;/code&gt; using &lt;code&gt;hasPermission&lt;/code&gt; from &lt;code&gt;@/utils/permissions&lt;/code&gt;, so the request is not made without the permission. &lt;code&gt;PageVariantLayer.tsx&lt;/code&gt; already skipped this request on a similar condition (&lt;code&gt;canEditVariants&lt;/code&gt;). A new vitest &lt;code&gt;PageDataForm&lt;/code&gt; test checks that &lt;code&gt;skip&lt;/code&gt; is &lt;code&gt;true&lt;/code&gt; without the permission and &lt;code&gt;false&lt;/code&gt; with it. The change is front-end only.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 10, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (4 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;webchick&lt;/li&gt;
+&lt;li&gt;pray_12&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3592149: Remove legacy theme settings control after the page variant transition</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592149.md</link>
+      <guid isPermaLink="false">project/canvas#3592149</guid>
+      <pubDate>Mon, 14 Dec 2026 11:54:45 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +97/−8 · php +97/−8&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/5008805e34a926b957c6bdbb8c7f72c61f92be8c"&gt;5008805&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592149"&gt;#3592149&lt;/a&gt; · 1 contributor · 5 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;On sites where a site template (the issue cites Haven) ships a default page variant with no legacy page regions, saving theme settings, for example uploading a different logo, no longer clears the default page variant. Previously this made the navbar and footer disappear. The &amp;quot;Use Drupal Canvas for page templates in this theme&amp;quot; checkbox now shows as checked for the default theme when a site default page variant exists, and saving the form without toggling it changes nothing.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The checkbox's initial value came only from &lt;code&gt;PageRegion::loadForTheme()&lt;/code&gt;, so a variant without legacy regions showed it unchecked. Saving then ran the disable branch of &lt;code&gt;PageRegionHooks::formSystemThemeSettingsSubmit()&lt;/code&gt;, which reset &lt;code&gt;PageVariant::DEFAULT_SETTING&lt;/code&gt; in &lt;code&gt;canvas.settings&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The form builder now treats the checkbox as enabled when page regions exist, or when the theme is the &lt;code&gt;system.theme&lt;/code&gt; default and &lt;code&gt;canvas.settings&lt;/code&gt; points to a loadable &lt;code&gt;PageVariant&lt;/code&gt;. The submit handler casts &lt;code&gt;use_canvas&lt;/code&gt; to bool, unsets it first, and returns early when the value equals the form's &lt;code&gt;#default_value&lt;/code&gt;, so unrelated saves create no regions or variants and leave the site default alone. When the checkbox is explicitly unchecked, the default setting is now cleared if the theme is the default theme or the variant id is &lt;code&gt;theme_&amp;lt;theme&amp;gt;&lt;/code&gt;, whatever the variant's id. The variant itself is kept. The commit title mentions removing the control, but the diff only fixes its behavior. A functional test, &lt;code&gt;testThemeSettingsWithSiteDefaultPageVariant()&lt;/code&gt;, covers both a &lt;code&gt;theme_olivero&lt;/code&gt; and a custom &lt;code&gt;site_template&lt;/code&gt; variant.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 1, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 14, 2026 (2 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;balintbrews (Acquia)&lt;/li&gt;
+&lt;li&gt;wotnak (Smartbees)&lt;/li&gt;
+&lt;li&gt;pameeela (Technocrat)&lt;/li&gt;
+&lt;li&gt;mandclu (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3592506: Canvas headless preview does not update when working in non-default workspace</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592506.md</link>
       <guid isPermaLink="false">project/canvas#3592506</guid>
@@ -654,125 +775,6 @@ X-Canvas-Workspace: canvas_default
 &lt;ul&gt;
 &lt;li&gt;yashaswi18&lt;/li&gt;
 &lt;li&gt;mglaman (Acquia)&lt;/li&gt;
-&lt;li&gt;wotnak (Smartbees)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3592459: Workspaces MR 31: say that content locked in another workspace cannot be edited, and show the lock error from the API</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592459.md</link>
-      <guid isPermaLink="false">project/canvas#3592459</guid>
-      <pubDate>Fri, 04 Dec 2026 15:52:22 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Major bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 9 files, +284/−36 · js +252/−34 · php +32/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/3300028bdd2ba0f93d73cc12cd504d43d86c5832"&gt;3300028&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592459"&gt;#3592459&lt;/a&gt; · 1 contributor · 5 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;When a Canvas page has pending changes in another workspace, it is locked elsewhere. The lock notice now says the content is view-only in the current workspace and must be edited in the owning workspace. If the user cannot switch, it explains the lock clears only after the pending changes are published or discarded there. A refused edit now shows the lock message from the API instead of the &amp;quot;modified elsewhere, please refresh&amp;quot; warning, which could not help.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;Editor.tsx&lt;/code&gt; still shows &lt;code&gt;ConflictWarning&lt;/code&gt; for every 409, but now looks for an entry with &lt;code&gt;code&lt;/code&gt; 8 (&lt;code&gt;EntityLockedInAnotherWorkspace&lt;/code&gt;) in &lt;code&gt;latestError.errors.errors&lt;/code&gt; and passes its &lt;code&gt;detail&lt;/code&gt; as the new optional &lt;code&gt;message&lt;/code&gt; prop. With a message, &lt;code&gt;ConflictWarning&lt;/code&gt; uses an amber callout with a lock icon, renders the text as plain text, and omits the Refresh button. Without a message it keeps the old blue text and Refresh button, so other 409s are unchanged.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;WorkspaceLockNotice&lt;/code&gt; reads &lt;code&gt;selectLatestError&lt;/code&gt; and hides itself when a 409 with code 8 is showing, so the user does not see two lock messages. Its markup was simplified to one sentence (owner, workspace label, time) followed by a text that depends on &lt;code&gt;canSwitch&lt;/code&gt;; the avatar and badge were removed.&lt;/p&gt;
-&lt;p&gt;On the PHP side, &lt;code&gt;WorkspaceEntityLockedException&lt;/code&gt; takes a new &lt;code&gt;$can_switch&lt;/code&gt; argument (default &lt;code&gt;TRUE&lt;/code&gt;). When &lt;code&gt;FALSE&lt;/code&gt; the message omits the &amp;quot;switch to that workspace&amp;quot; suggestion. &lt;code&gt;WorkspaceAutoSave&lt;/code&gt; sets it from &lt;code&gt;$owning-&amp;gt;access('view', $this-&amp;gt;currentUser)&lt;/code&gt;, mirroring &lt;code&gt;ApiLayoutController::buildWorkspaceLockInfo()&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 1, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 4, 2026 (2 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3592403: Drupal 11.5 deprecations: canvas_requirements() needs #[LegacyRequirementsHook], and canvas_stark.theme should become hook classes</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592403.md</link>
-      <guid isPermaLink="false">project/canvas#3592403</guid>
-      <category>Module maintainers</category>
-      <pubDate>Fri, 04 Dec 2026 15:29:04 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 11 files, +567/−428 · php +564/−425 · js +2/−2 · twig +1/−1&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/21ddf2df41a437b675eb24b805e5b8b75f19fd71"&gt;21ddf2d&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592403"&gt;#3592403&lt;/a&gt; · 1 contributor · 6 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Canvas no longer triggers two Drupal 11.5 deprecations in every test that installs it: the procedural &lt;code&gt;canvas_requirements()&lt;/code&gt; in &lt;code&gt;canvas.install&lt;/code&gt; and the procedural hooks in &lt;code&gt;canvas_stark.theme&lt;/code&gt;. Contrib modules that depend on Canvas and run tests against the next core minor should no longer fail on these deprecation notices. The requirements shown on the status report and at install time are the same as before.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Deprecation:&lt;/strong&gt; Removes Canvas's procedural &lt;code&gt;canvas_requirements()&lt;/code&gt; and &lt;code&gt;canvas_stark.theme&lt;/code&gt; hooks, which triggered Drupal 11.5 deprecation notices; replaced with OOP hooks and an &lt;code&gt;InstallRequirementsInterface&lt;/code&gt; class.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;canvas_requirements()&lt;/code&gt; and &lt;code&gt;_canvas_data_health_requirement()&lt;/code&gt; were removed from &lt;code&gt;canvas.install&lt;/code&gt;. The install time checks (missing &lt;code&gt;canvas_stark&lt;/code&gt; theme, JSON:API with the &lt;code&gt;justinrainbow/json-schema&lt;/code&gt; performance warning) now live in &lt;code&gt;Drupal\canvas\Install\Requirements\CanvasRequirements&lt;/code&gt;, which implements core's &lt;code&gt;InstallRequirementsInterface&lt;/code&gt; with a static &lt;code&gt;getRequirements()&lt;/code&gt;. Its docblock notes that core loads this file before Canvas is installed, so it must not use other Canvas classes; it therefore uses &lt;code&gt;TranslatableMarkup&lt;/code&gt; directly. Runtime reporting is done by the new &lt;code&gt;Drupal\canvas\Hook\RequirementsHooks&lt;/code&gt; (marked &lt;code&gt;@internal&lt;/code&gt;), with &lt;code&gt;#[Hook('runtime_requirements')]&lt;/code&gt;. It returns the install time requirements again plus &lt;code&gt;canvas_data_health&lt;/code&gt;, built from injected &lt;code&gt;HealthRecords&lt;/code&gt; and &lt;code&gt;DateFormatterInterface&lt;/code&gt; services instead of &lt;code&gt;\Drupal::service()&lt;/code&gt; calls. The diff contains no procedural &lt;code&gt;#[LegacyRequirementsHook]&lt;/code&gt; fallback, even though the issue's proposed resolution mentioned keeping one for cores before 11.3.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;themes/canvas_stark/canvas_stark.theme&lt;/code&gt; (337 lines) was deleted and its hooks moved to &lt;code&gt;Drupal\canvas_stark\Hook\CanvasStarkHooks&lt;/code&gt;, using &lt;code&gt;#[Hook(...)]&lt;/code&gt; attributes: &lt;code&gt;form_alter&lt;/code&gt;, &lt;code&gt;form_node_form_alter&lt;/code&gt;, the &lt;code&gt;theme_suggestions_*_alter&lt;/code&gt; hooks, &lt;code&gt;library_info_alter&lt;/code&gt;, &lt;code&gt;element_info_alter&lt;/code&gt;, &lt;code&gt;theme&lt;/code&gt; (still registering &lt;code&gt;prop_linker&lt;/code&gt; and &lt;code&gt;linked_field_box&lt;/code&gt;), and the preprocess hooks (&lt;code&gt;preprocess_field_multiple_value_form&lt;/code&gt;, &lt;code&gt;preprocess_radios&lt;/code&gt;, &lt;code&gt;preprocess_form_element&lt;/code&gt;, &lt;code&gt;preprocess_fieldset&lt;/code&gt;, &lt;code&gt;preprocess_fieldset__media_library_widget&lt;/code&gt;, &lt;code&gt;preprocess_datetime_wrapper&lt;/code&gt;). Most are static methods. Code comments, a Twig template docblock and a UI source comment that referenced the old &lt;code&gt;canvas_stark_*&lt;/code&gt; function names were updated. Tests were added: &lt;code&gt;ModuleInstallationTest&lt;/code&gt; calls &lt;code&gt;install_check_class_requirements()&lt;/code&gt; and &lt;code&gt;runtime_requirements&lt;/code&gt;, and &lt;code&gt;ComponentInstanceFormTest&lt;/code&gt; asserts that the &lt;code&gt;prop_linker&lt;/code&gt; and &lt;code&gt;linked_field_box&lt;/code&gt; theme hooks render.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Code that called the removed procedural functions directly (for example &lt;code&gt;canvas_requirements()&lt;/code&gt; or &lt;code&gt;canvas_stark_form_node_form_alter()&lt;/code&gt;) must use the new classes, such as &lt;code&gt;\Drupal\canvas_stark\Hook\CanvasStarkHooks::formNodeFormAlter()&lt;/code&gt;. Both new hook classes are not marked for external use, so prefer core hook alters over calling them.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 19, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 4, 2026 (14 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;gábor hojtsy (Acquia)&lt;/li&gt;
-&lt;li&gt;jasonfelix&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3592475: Add `sync.brandKit` configuration to Canvas CLI</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592475.md</link>
-      <guid isPermaLink="false">project/canvas#3592475</guid>
-      <category>Site owners</category>
-      <pubDate>Thu, 03 Dec 2026 16:40:13 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +56/−11 · js +41/−4 · md +15/−7&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/776d0c1ed08cf5c9519f27595bb2d238900e3629"&gt;776d0c1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592475"&gt;#3592475&lt;/a&gt; · 1 contributor · 8 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The Canvas CLI now accepts a boolean &lt;code&gt;sync.brandKit&lt;/code&gt; setting in &lt;code&gt;canvas.config.json&lt;/code&gt;, alongside the existing &lt;code&gt;sync.pages&lt;/code&gt;, &lt;code&gt;sync.contentTemplates&lt;/code&gt; and &lt;code&gt;sync.pageTemplates&lt;/code&gt;. It sets whether &lt;code&gt;canvas pull&lt;/code&gt; and &lt;code&gt;canvas push&lt;/code&gt; include the brand kit (fonts and colors) by default. Brand kit sync stays on by default.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; New &lt;code&gt;sync.brandKit&lt;/code&gt; boolean in &lt;code&gt;canvas.config.json&lt;/code&gt; (default &lt;code&gt;true&lt;/code&gt;) controlling brand kit inclusion in &lt;code&gt;canvas pull&lt;/code&gt; and &lt;code&gt;canvas push&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The value is read in &lt;code&gt;readConfiguredSyncSettings()&lt;/code&gt; in the CLI &lt;code&gt;config.ts&lt;/code&gt; and resolved as &lt;code&gt;configuredSync.brandKit ?? getEnvBoolean(process.env.CANVAS_INCLUDE_BRAND_KIT, sync.brandKit)&lt;/code&gt;. A &lt;code&gt;sync.brandKit&lt;/code&gt; value in &lt;code&gt;canvas.config.json&lt;/code&gt; therefore overrides &lt;code&gt;CANVAS_INCLUDE_BRAND_KIT&lt;/code&gt;, which is only used when the key is omitted. The &lt;code&gt;--no-include-brand-kit&lt;/code&gt; command-line flag keeps the highest precedence, as the updated docs state. &lt;code&gt;CanvasSyncConfig&lt;/code&gt; gains &lt;code&gt;brandKit: boolean&lt;/code&gt; and &lt;code&gt;DEFAULT_CANVAS_CONFIG.sync.brandKit&lt;/code&gt; is &lt;code&gt;true&lt;/code&gt;. &lt;code&gt;resolveCanvasConfig&lt;/code&gt; fills it in, so the validated config always contains it. The CLI README documents the option, its default and the precedence order. A minor changeset was added for &lt;code&gt;@drupal-canvas/cli&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Optional. To turn brand kit sync off by default, set it in &lt;code&gt;canvas.config.json&lt;/code&gt;:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-json"&gt;{
-  &amp;quot;sync&amp;quot;: {
-    &amp;quot;brandKit&amp;quot;: false
-  }
-}
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 3, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 3, 2026&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;balintbrews (Acquia)&lt;/li&gt;
-&lt;li&gt;yashaswi18&lt;/li&gt;
 &lt;li&gt;wotnak (Smartbees)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;

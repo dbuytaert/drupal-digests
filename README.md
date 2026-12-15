@@ -1,40 +1,40 @@
-**TL;DR:** [1902 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1920 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
+### Drupal AI
+
+_678 summaries · 45 new this week_
+
+- [#3586923: Map Symfony model capabilities to operation types in one place, and let...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586923.md)
+- [#3586963: AiAssistantApiProcessor::execute() discards the original exception, so chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586963.md)
+- [#3586838: HostnameFilter class is not in 2.x branch but still registered as service](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586838.md)
+
+### Drupal CMS
+
+_145 summaries · 1 new this week_
+
+- [#3591547: 🤖 Make Drupal CMS Helper compatible with Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591547.md)
+- [#3591542: Update the Facebook and X image styles to use WebP instead of AVIF](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591542.md)
+- [#3591538: Add the GovStarter site template to the installer](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591538.md)
+
 ### Drupal Canvas
 
-_391 summaries · 14 new this week_
+_394 summaries · 11 new this week_
 
-- [#3592506: Canvas headless preview does not update when working in non-default workspace](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592506.md)
-- [#3592423: Canvas AI: Update the code component agent's JSON:API examples to use...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592423.md)
-- [#3592425: Canvas AI: Boolean props with a `false` example are dropped by the code...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592425.md)
+- [#3592400: Support the login command in the Canvas CLI OAuth Setup recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592400.md)
+- [#3592520: The page data form requests the default page variant for users without...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592520.md)
+- [#3592149: Remove legacy theme settings control after the page variant transition](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592149.md)
 
 ### Drupal Core
 
-_703 summaries · 4 new this week_
+_703 summaries · 3 new this week_
 
 - [#3645687: Warn users starting from 11.4 or lower that they should upgrade to 11.5 before...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3645687.md)
 - [#3629287: Deprecate KernelTestBase::keyValue](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3629287.md)
 - [#3615423: Avoid rebuilding the container in tests just to create a directory](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615423.md)
-
-### Drupal AI
-
-_664 summaries · 43 new this week_
-
-- [#3585971: Dispatch an event to change the name a tool is published under](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585971.md)
-- [#3583092: Add ToolCallInterface and run only tools that extend ToolBase (phase 3 of...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583092.md)
-- [#3586959: Fatal error with ai_search 1.3: AiApiExplorerPluginBase declares a nullable...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586959.md)
-
-### Drupal CMS
-
-_144 summaries · 0 new this week_
-
-- [#3591542: Update the Facebook and X image styles to use WebP instead of AVIF](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591542.md)
-- [#3591538: Add the GovStarter site template to the installer](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591538.md)
-- [#3591537: Add the Cafe site template to the installer](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591537.md)
 
 
 ## Rector rules
