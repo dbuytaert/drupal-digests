@@ -1,4 +1,4 @@
-**TL;DR:** [1952 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1957 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_702 summaries · 59 new this week_
+_707 summaries · 59 new this week_
 
-- [#3586795: ModerationResponse::isFlagged() declares a string return type instead of bool](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586795.md)
-- [#3586956: AiVdbProviderClientBase::indexItems() should skip an item that fails to embed...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586956.md)
-- [#3586768: Tool-only turns store an empty assistant message and drops the user's question](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586768.md)
+- [#3586957: OpenAI-based providers don't convert the client's RateLimitException (HTTP 429)...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586957.md)
+- [#3586834: Unable to add AI module built assets to Git repository due to .gitignore rule...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586834.md)
+- [#3586457: non streaming broken (fiber branch)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586457.md)
 
 ### Drupal Core
 
@@ -22,7 +22,7 @@ _707 summaries · 6 new this week_
 
 ### Drupal Canvas
 
-_396 summaries · 9 new this week_
+_396 summaries · 8 new this week_
 
 - [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
 - [#3592264: Canvas errors out if there's no media types on a site](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592264.md)
