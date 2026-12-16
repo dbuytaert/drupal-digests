@@ -1,32 +1,32 @@
-**TL;DR:** [1936 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1952 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal Canvas
-
-_395 summaries · 8 new this week_
-
-- [#3592264: Canvas errors out if there's no media types on a site](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592264.md)
-- [#3592400: Support the login command in the Canvas CLI OAuth Setup recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592400.md)
-- [#3592520: The page data form requests the default page variant for users without...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592520.md)
-
 ### Drupal AI
 
-_688 summaries · 45 new this week_
+_702 summaries · 59 new this week_
 
-- [#3583120: Handle schemas drop the nullable flag, so a nullable entity output sends null...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583120.md)
-- [#3583124: A failure value its output cannot store still reaches the formatted result](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583124.md)
-- [#3583149: Add an external property to the Tool attribute](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583149.md)
+- [#3586795: ModerationResponse::isFlagged() declares a string return type instead of bool](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586795.md)
+- [#3586956: AiVdbProviderClientBase::indexItems() should skip an item that fails to embed...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586956.md)
+- [#3586768: Tool-only turns store an empty assistant message and drops the user's question](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586768.md)
 
 ### Drupal Core
 
-_706 summaries · 5 new this week_
+_707 summaries · 6 new this week_
 
+- [#3647302: Update Symfony](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3647302.md)
 - [#3646901: Update PHP packages with security releases](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3646901.md)
 - [#3607162: The recipe unpacker should store the unpacked version of the recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3607162.md)
-- [#3645687: Warn users starting from 11.4 or lower that they should upgrade to 11.5 before...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3645687.md)
+
+### Drupal Canvas
+
+_396 summaries · 9 new this week_
+
+- [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
+- [#3592264: Canvas errors out if there's no media types on a site](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592264.md)
+- [#3592400: Support the login command in the Canvas CLI OAuth Setup recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592400.md)
 
 ### Drupal CMS
 
