@@ -1,40 +1,40 @@
-**TL;DR:** [1920 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1936 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal AI
-
-_678 summaries · 45 new this week_
-
-- [#3586923: Map Symfony model capabilities to operation types in one place, and let...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586923.md)
-- [#3586963: AiAssistantApiProcessor::execute() discards the original exception, so chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586963.md)
-- [#3586838: HostnameFilter class is not in 2.x branch but still registered as service](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586838.md)
-
-### Drupal CMS
-
-_145 summaries · 1 new this week_
-
-- [#3591547: 🤖 Make Drupal CMS Helper compatible with Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591547.md)
-- [#3591542: Update the Facebook and X image styles to use WebP instead of AVIF](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591542.md)
-- [#3591538: Add the GovStarter site template to the installer](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591538.md)
-
 ### Drupal Canvas
 
-_394 summaries · 11 new this week_
+_395 summaries · 8 new this week_
 
+- [#3592264: Canvas errors out if there's no media types on a site](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592264.md)
 - [#3592400: Support the login command in the Canvas CLI OAuth Setup recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592400.md)
 - [#3592520: The page data form requests the default page variant for users without...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592520.md)
-- [#3592149: Remove legacy theme settings control after the page variant transition](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592149.md)
+
+### Drupal AI
+
+_688 summaries · 45 new this week_
+
+- [#3583120: Handle schemas drop the nullable flag, so a nullable entity output sends null...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583120.md)
+- [#3583124: A failure value its output cannot store still reaches the formatted result](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583124.md)
+- [#3583149: Add an external property to the Tool attribute](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583149.md)
 
 ### Drupal Core
 
-_703 summaries · 3 new this week_
+_706 summaries · 5 new this week_
 
+- [#3646901: Update PHP packages with security releases](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3646901.md)
+- [#3607162: The recipe unpacker should store the unpacked version of the recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3607162.md)
 - [#3645687: Warn users starting from 11.4 or lower that they should upgrade to 11.5 before...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3645687.md)
-- [#3629287: Deprecate KernelTestBase::keyValue](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3629287.md)
-- [#3615423: Avoid rebuilding the container in tests just to create a directory](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615423.md)
+
+### Drupal CMS
+
+_147 summaries · 3 new this week_
+
+- [#3591550: Use the standalone AI DeepChat module instead of the deprecated ai_chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591550.md)
+- [#3591551: Contrib "Drupal CMS" job always runs with latest drupal/recommended-project](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591551.md)
+- [#3591547: 🤖 Make Drupal CMS Helper compatible with Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591547.md)
 
 
 ## Rector rules
