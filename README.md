@@ -1,4 +1,4 @@
-**TL;DR:** [1957 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1962 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,19 +6,19 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_707 summaries · 59 new this week_
+_710 summaries · 62 new this week_
 
-- [#3586957: OpenAI-based providers don't convert the client's RateLimitException (HTTP 429)...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586957.md)
-- [#3586834: Unable to add AI module built assets to Git repository due to .gitignore rule...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586834.md)
-- [#3586457: non streaming broken (fiber branch)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586457.md)
+- [#3586955: setupAiProvider reads the provider's setup data before saving its API key](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586955.md)
+- [#3567599: Add support for VoyageAI embedding types](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3567599.md)
+- [#3586661: Twig autoescaping in AiPromptHelper::renderPrompt() corrupts {{ context }} and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586661.md)
 
 ### Drupal Core
 
-_707 summaries · 6 new this week_
+_709 summaries · 8 new this week_
 
+- [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
+- [#3216687: Deprecate 'fast_404.excluded_paths' from system.performance.yml](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3216687.md)
 - [#3647302: Update Symfony](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3647302.md)
-- [#3646901: Update PHP packages with security releases](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3646901.md)
-- [#3607162: The recipe unpacker should store the unpacked version of the recipe](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3607162.md)
 
 ### Drupal Canvas
 
