@@ -6,7 +6,7 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_714 summaries · 53 new this week_
+_714 summaries · 50 new this week_
 
 - [#3585964: Build every discovered resource and resource template provider, as tools are](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585964.md)
 - [#3585980: Run the test suite on Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585980.md)
@@ -14,7 +14,7 @@ _714 summaries · 53 new this week_
 
 ### Drupal Canvas
 
-_397 summaries · 9 new this week_
+_397 summaries · 7 new this week_
 
 - [#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md)
 - [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
@@ -22,7 +22,7 @@ _397 summaries · 9 new this week_
 
 ### Drupal Core
 
-_709 summaries · 7 new this week_
+_709 summaries · 6 new this week_
 
 - [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
 - [#3216687: Deprecate 'fast_404.excluded_paths' from system.performance.yml](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3216687.md)
