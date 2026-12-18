@@ -1,4 +1,4 @@
-**TL;DR:** [1967 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1969 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_714 summaries · 50 new this week_
+_716 summaries · 52 new this week_
 
+- [#3583123: Tool Explorer has no form widget for timestamp and uri inputs](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583123.md)
+- [#3585981: Add a `dr` command for the STDIO transport](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585981.md)
 - [#3585964: Build every discovered resource and resource template provider, as tools are](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585964.md)
-- [#3585980: Run the test suite on Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585980.md)
-- [#3585978: Drop Drupal 10 support](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585978.md)
 
 ### Drupal Canvas
 
