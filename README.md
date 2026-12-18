@@ -1,8 +1,16 @@
-**TL;DR:** [1964 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1967 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
+
+### Drupal AI
+
+_714 summaries · 53 new this week_
+
+- [#3585964: Build every discovered resource and resource template provider, as tools are](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585964.md)
+- [#3585980: Run the test suite on Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585980.md)
+- [#3585978: Drop Drupal 10 support](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585978.md)
 
 ### Drupal Canvas
 
@@ -11,14 +19,6 @@ _397 summaries · 9 new this week_
 - [#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md)
 - [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
 - [#3592264: Canvas errors out if there's no media types on a site](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592264.md)
-
-### Drupal AI
-
-_711 summaries · 50 new this week_
-
-- [#3585974: Generated MCP endpoint URLs carry the language prefix](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585974.md)
-- [#3586955: setupAiProvider reads the provider's setup data before saving its API key](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586955.md)
-- [#3567599: Add support for VoyageAI embedding types](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3567599.md)
 
 ### Drupal Core
 

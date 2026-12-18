@@ -5,6 +5,151 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3585964: Build every discovered resource and resource template provider, as tools are</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585964.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585964</guid>
+      <category>Module maintainers</category>
+      <category>Site owners</category>
+      <pubDate>Thu, 17 Dec 2026 23:16:37 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 32 files, +342/−293 · php +302/−111 · md +40/−72 · yml +0/−110&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/6e663d81db746c9043d467b2408b69d89e38ff7c"&gt;6e663d8&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585964"&gt;#3585964&lt;/a&gt; · 1 contributor · 15 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;MCP Server now registers every discovered resource provider and resource template provider, the same way it already registers tools. A provider turns itself on in code and can opt out by returning FALSE from &lt;code&gt;isEnabled()&lt;/code&gt;. The stored lists of enabled providers are gone, so a module no longer has to write itself into mcp_server config on install and remove itself on uninstall. A post-update deletes the old lists and reports any provider that was on only through them and is now off.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Database update:&lt;/strong&gt; Post-update deletes the two config objects and reports providers that are now off.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; Both resource provider list config objects are deleted by &lt;code&gt;mcp_server_post_update_delete_resource_provider_lists()&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;mcp_server.resource_providers&lt;/code&gt; and &lt;code&gt;mcp_server.resource_template_providers&lt;/code&gt; config objects and their schema are removed. A provider is on when &lt;code&gt;isEnabled()&lt;/code&gt; says so, from &lt;code&gt;defaultConfiguration()&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;McpServerFactory::registerResourceProviders()&lt;/code&gt; and &lt;code&gt;registerResources()&lt;/code&gt; used to read &lt;code&gt;mcp_server.resource_providers&lt;/code&gt; and &lt;code&gt;mcp_server.resource_template_providers&lt;/code&gt; and instantiate only the entries marked enabled. They now loop over &lt;code&gt;getDefinitions()&lt;/code&gt; of the resource provider and resource template provider managers and call &lt;code&gt;createInstance()&lt;/code&gt; with no configuration. &lt;code&gt;registerProviderResources()&lt;/code&gt; and &lt;code&gt;registerPluginResources()&lt;/code&gt; return early when &lt;code&gt;$plugin-&amp;gt;isEnabled()&lt;/code&gt; is FALSE. The outer try/catch that logged one error for the whole batch is gone. The per-plugin try/catch inside each registration method stays.&lt;/p&gt;
+&lt;p&gt;The two config objects and their schema, including the per-provider schema in &lt;code&gt;mcp_server.schema.yml&lt;/code&gt;, are removed. The factory no longer adds the config object as a cacheable dependency of a provider's resource list. &lt;code&gt;ResourceProviderInterface::getResources()&lt;/code&gt; docs now say that a list depending on settings stored by the provider's module should declare those settings' cache tags. The &lt;code&gt;mcp_server_resource_list:&amp;lt;plugin_id&amp;gt;&lt;/code&gt; tag still invalidates one provider's list.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;mcp_server_post_update_delete_resource_provider_lists()&lt;/code&gt; in the new &lt;code&gt;mcp_server.post_update.php&lt;/code&gt; deletes both config objects. For each entry that was enabled, whose plugin still exists and whose &lt;code&gt;isEnabled()&lt;/code&gt; returns FALSE with default configuration, it lists the ID in the update message. Entries whose module is gone are not reported, since they never registered.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;A provider that was on only because it was listed in config must turn itself on, as a tool does:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;public function defaultConfiguration(): array {
+  return parent::defaultConfiguration() + [
+    'enabled' =&amp;gt; TRUE,
+  ];
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;(For resource template providers the test plugins in the diff declare &lt;code&gt;protected function defaultConfiguration(): array&lt;/code&gt;.) Remove any install code that writes into &lt;code&gt;mcp_server.resource_providers&lt;/code&gt; or &lt;code&gt;mcp_server.resource_template_providers&lt;/code&gt;, and any uninstall code that removes from them. Run &lt;code&gt;drush updatedb&lt;/code&gt;: the post-update deletes both config objects and names providers that are now off. Companion modules (mcp_server_ui, mcp_server_tool_bridge, mcp_server_examples) are tracked in the issue as needing their own changes.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 9, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 17, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;li&gt;vidit.anjaria (QED42)&lt;/li&gt;
+&lt;li&gt;cmoeser (Pare &amp;amp; Co)&lt;/li&gt;
+&lt;li&gt;e0ipso (Lullabot)&lt;/li&gt;
+&lt;li&gt;dcgoodwin (CivicActions)&lt;/li&gt;
+&lt;li&gt;jbiswas (Pare &amp;amp; Co)&lt;/li&gt;
+&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3585980: Run the test suite on Drupal 12</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585980.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585980</guid>
+      <category>Module maintainers</category>
+      <pubDate>Thu, 17 Dec 2026 22:28:50 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 15 files, +34/−26 · php +27/−26 · txt +4 · yml +3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/399bcdfc269fa1efe3146f304b45ebffa4d73412"&gt;399bcdf&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585980"&gt;#3585980&lt;/a&gt; · 1 contributor · 8 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;mcp_server now runs its test suite against Drupal 12 on every pipeline, and its code was updated so it no longer triggers Symfony &amp;quot;might add a native return type&amp;quot; deprecations, which fail jobs since Drupal 11.5. The new return types are compatible with Drupal 11. The one thing to watch: custom argument completion provider plugins that extend &lt;code&gt;ArgumentCompletionProviderBase&lt;/code&gt; must add a return type to &lt;code&gt;buildConfigurationForm()&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; Subclasses of &lt;code&gt;ArgumentCompletionProviderBase&lt;/code&gt; must now declare &lt;code&gt;buildConfigurationForm(): array&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;.gitlab-ci.yml&lt;/code&gt; gains &lt;code&gt;_AUTORUN_NEXT_MAJOR: all&lt;/code&gt;. &lt;code&gt;OPT_IN_TEST_NEXT_MAJOR&lt;/code&gt; alone only added the Drupal 12 jobs as manual, so they never ran.&lt;/p&gt;
+&lt;p&gt;Native return types were added where parent methods may gain them: &lt;code&gt;getDiscovery(): DiscoveryInterface&lt;/code&gt; in &lt;code&gt;WireSafeDerivativeSeparatorTrait&lt;/code&gt; (used by the tool, resource provider and resource template provider plugin managers), &lt;code&gt;encodePluginId(): string&lt;/code&gt; and &lt;code&gt;decodePluginId(): array&lt;/code&gt; in &lt;code&gt;WireSafeDerivativeDiscoveryDecorator&lt;/code&gt;, &lt;code&gt;getDeriver(): ?string&lt;/code&gt; and &lt;code&gt;setDeriver(): static&lt;/code&gt; in &lt;code&gt;ToolDefinition&lt;/code&gt;, and &lt;code&gt;defaultConfiguration(): array&lt;/code&gt;, &lt;code&gt;getConfiguration(): array&lt;/code&gt; and abstract &lt;code&gt;buildConfigurationForm(): array&lt;/code&gt; in &lt;code&gt;ArgumentCompletionProviderBase&lt;/code&gt;. A child may declare a return type its parent omits, so this works on Drupal 11. Because &lt;code&gt;buildConfigurationForm()&lt;/code&gt; is abstract, implementers must now match it. The three in-repo test providers were updated.&lt;/p&gt;
+&lt;p&gt;Core's &lt;code&gt;UnchangingCacheableDependencyTrait&lt;/code&gt;, used by &lt;code&gt;ResourceProviderBase&lt;/code&gt;, declares no return types for &lt;code&gt;getCacheContexts()&lt;/code&gt;, &lt;code&gt;getCacheTags()&lt;/code&gt; and &lt;code&gt;getCacheMaxAge()&lt;/code&gt;. Since that is core's code, a pattern was added to &lt;code&gt;.deprecation-ignore.txt&lt;/code&gt; instead. Tests that built mocks without expectations now use &lt;code&gt;createStub()&lt;/code&gt;, because core 12's PHPUnit config fails on PHPUnit notices. Per the issue, &lt;code&gt;McpServerCommandsTest&lt;/code&gt; stays red on Drupal 12 until &lt;a href="https://www.drupal.org/node/3585981"&gt;#3585981&lt;/a&gt; (Drush 15 removed &lt;code&gt;DrushCommands&lt;/code&gt;).&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Custom plugins extending &lt;code&gt;ArgumentCompletionProviderBase&lt;/code&gt; must update the signature:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+  return $form;
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 17, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 17, 2026&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3585978: Drop Drupal 10 support</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585978.md</link>
+      <guid isPermaLink="false">project/mcp_server#3585978</guid>
+      <category>Site owners</category>
+      <pubDate>Thu, 17 Dec 2026 22:06:30 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 17 files, +25/−83 · md +16/−16 · yml +4/−10 · json +3/−3 · php +2/−54&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/commit/cf9b0e31626c1b106537e5674e9b830c9789a27c"&gt;cf9b0e3&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/mcp_server/-/work_items/3585978"&gt;#3585978&lt;/a&gt; · 1 contributor · 8 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The 2.x branch of MCP Server no longer supports Drupal 10. It now requires Drupal 11.1 or higher, or Drupal 12. Sites still on Drupal 10 need to upgrade core before updating the module. The issue gives Drupal 10's end of life as the reason.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Requirements:&lt;/strong&gt; &lt;code&gt;mcp_server&lt;/code&gt; 2.x now requires Drupal &lt;code&gt;^11.1 || ^12&lt;/code&gt;; Drupal 10 is no longer supported.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;mcp_server.info.yml&lt;/code&gt; and the three test modules change &lt;code&gt;core_version_requirement&lt;/code&gt; from &lt;code&gt;^10.1 || ^11 || ^12&lt;/code&gt; to &lt;code&gt;^11.1 || ^12&lt;/code&gt;. The issue states that core discovers entity type attributes and &lt;code&gt;#[Hook]&lt;/code&gt; classes from 11.1, so the Drupal 10 workarounds could go.&lt;/p&gt;
+&lt;p&gt;In &lt;code&gt;McpPromptConfig&lt;/code&gt;, the &lt;code&gt;@ConfigEntityType&lt;/code&gt; docblock annotation is removed and the &lt;code&gt;#[ConfigEntityType]&lt;/code&gt; attribute stays. The procedural &lt;code&gt;mcp_server_instructions_test.module&lt;/code&gt; file, which held a &lt;code&gt;#[LegacyHook]&lt;/code&gt; wrapper for &lt;code&gt;TestInstructionsHooks&lt;/code&gt;, is deleted. In &lt;code&gt;composer.json&lt;/code&gt;, the dev dependencies &lt;code&gt;mglaman/phpstan-drupal&lt;/code&gt;, &lt;code&gt;phpstan/phpstan&lt;/code&gt; and &lt;code&gt;phpstan/phpstan-deprecation-rules&lt;/code&gt; drop their &lt;code&gt;^1&lt;/code&gt; branches. &lt;code&gt;.gitlab-ci.yml&lt;/code&gt; drops the previous-major test variables (&lt;code&gt;OPT_IN_TEST_PREVIOUS_MAJOR&lt;/code&gt;, &lt;code&gt;_AUTORUN_PREVIOUS_MAJOR&lt;/code&gt;, &lt;code&gt;CORE_PREVIOUS_PHP_MIN&lt;/code&gt;). The README requirement line and the &lt;code&gt;.ai/kenkeep&lt;/code&gt; platform requirements notes are updated. Two test comments are reworded. The &lt;code&gt;FiberResumeType&lt;/code&gt; guard in &lt;code&gt;FiberShieldTest&lt;/code&gt; is kept, with its comment now saying core added the enum in 11.3.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Sites on Drupal 10 cannot take this release. Upgrade core to 11.1 or later, or 12, first.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 15, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 17, 2026 (2 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;mglaman (Acquia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3585974: Generated MCP endpoint URLs carry the language prefix</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585974.md</link>
       <guid isPermaLink="false">project/mcp_server#3585974</guid>
@@ -682,158 +827,6 @@ if ($payload) {
 &lt;ul&gt;
 &lt;li&gt;lpeabody (Digital Polygon)&lt;/li&gt;
 &lt;li&gt;davidbp (1xINTERNET)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3554797: Create AI assistant API session only after the first message</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3554797.md</link>
-      <guid isPermaLink="false">project/ai#3554797</guid>
-      <pubDate>Wed, 16 Dec 2026 13:21:52 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 2.0.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +522/−16 · php +519/−10 · js +3/−6&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3554797"&gt;#3554797&lt;/a&gt; · 6 contributors · 21 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 7&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 6 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;With an assistant set to &amp;quot;Session&amp;quot; history, placing the AI chatbot block on a page used to start a PHP session for every anonymous visitor on page load. That sets a session cookie and defeats Varnish or CDN caching. The proposed fix delays creating the session until the visitor sends the first message. A tester confirmed that after the change an anonymous page request returns no &lt;code&gt;Set-Cookie&lt;/code&gt; header while the chatbot still renders.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The cause was &lt;code&gt;AiAssistantApiRunner::generateUniqueKey()&lt;/code&gt; calling &lt;code&gt;setCurrentThreadsKey()&lt;/code&gt; during block rendering, which writes to &lt;code&gt;PrivateTempStore&lt;/code&gt; and so starts a session. In the MR, &lt;code&gt;generateUniqueKey()&lt;/code&gt; only persists the generated key when &lt;code&gt;$this-&amp;gt;sessionManager-&amp;gt;isStarted()&lt;/code&gt;. The thread ID is still generated and available for the current request. &lt;code&gt;setThreadsKey()&lt;/code&gt; now also persists the key via &lt;code&gt;setCurrentThreadsKey()&lt;/code&gt; when the assistant's &lt;code&gt;allow_history&lt;/code&gt; is &lt;code&gt;session_one_thread&lt;/code&gt; and a session is started. This means the thread ID rendered into the page is stored once the first API call arrives with a session, so reloads keep the same thread.&lt;/p&gt;
-&lt;p&gt;On the front end, &lt;code&gt;DeepChatFormBlock&lt;/code&gt; no longer adds &lt;code&gt;drupalSettings.ai_deepchat.session_exists&lt;/code&gt; (and the unused &lt;code&gt;request_stack&lt;/code&gt; property is removed). In &lt;code&gt;deepchat-init.js&lt;/code&gt; the &lt;code&gt;requestInterceptor&lt;/code&gt; no longer checks that setting. It now always calls &lt;code&gt;getSession()&lt;/code&gt; to get a CSRF token on the first message, since the page may be cached for anonymous users and the setting could be stale. The block keeps the &lt;code&gt;session.exists&lt;/code&gt; cache context. The MR adds kernel, functional and FunctionalJavascript tests covering these paths.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: October 28, 2025&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;omarlopesino&lt;/li&gt;
-&lt;li&gt;thamas (1xINTERNET)&lt;/li&gt;
-&lt;li&gt;ajv009 (FreelyGive)&lt;/li&gt;
-&lt;li&gt;scott falconer (Acquia)&lt;/li&gt;
-&lt;li&gt;ahmad khader (Vardot)&lt;/li&gt;
-&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
-&lt;li&gt;abhisekmazumdar (Dropsolid)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586725: Group the Provider select by provider so a long flat model list stays readable</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586725.md</link>
-      <guid isPermaLink="false">project/ai#3586725</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 16 Dec 2026 11:30:48 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 1 file, +1/−1 · php +1/−1&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/d7776d15fb5a434e2189f7c95dedbd2544ca60f7"&gt;d7776d1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586725"&gt;#3586725&lt;/a&gt; · 1 contributor · 23 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Combined provider/model selects now show one group per provider, with the repeated provider prefix dropped from each model label. This applies to the moderation configuration form, the moderation guardrail, the Search API reranker processor, and the &lt;code&gt;RestrictToTopic&lt;/code&gt; guardrail. Grouping only happens when two or more providers are listed. Single-provider sites see the same flat list as before. Option keys are unchanged (&lt;code&gt;provider__model&lt;/code&gt;), so saved configuration is unaffected.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; &lt;code&gt;AiProviderPluginManager::getGroupedProviderModelOptions()&lt;/code&gt; and &lt;code&gt;groupProviderModelOptions()&lt;/code&gt;, plus the &lt;code&gt;#group_by_provider&lt;/code&gt; property on the &lt;code&gt;ai_provider_configuration&lt;/code&gt; element.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;AiProviderPluginManager::getGroupedProviderModelOptions()&lt;/code&gt; takes the same arguments as &lt;code&gt;getSimpleProviderModelOptions()&lt;/code&gt; and passes the flat result to the new public &lt;code&gt;groupProviderModelOptions()&lt;/code&gt;. That method splits each key on &lt;code&gt;__&lt;/code&gt;, looks up the provider label from the plugin definition, strips a leading &lt;code&gt;Provider - &lt;/code&gt; from the label, and nests the option under the provider label. Keys that are not &lt;code&gt;provider__model&lt;/code&gt; shaped (the empty choice, &lt;code&gt;Default&lt;/code&gt;) stay ungrouped at the top. If fewer than two providers are present, the flat list is returned unchanged.&lt;/p&gt;
-&lt;p&gt;The grouped method is used in &lt;code&gt;Form\ModerationConfigurations&lt;/code&gt;, &lt;code&gt;AiGuardrail\ModerationGuardrail&lt;/code&gt; and the &lt;code&gt;AiReranker&lt;/code&gt; processor. The &lt;code&gt;ai_provider_configuration&lt;/code&gt; element (&lt;code&gt;AiProviderConfiguration&lt;/code&gt;) has a new &lt;code&gt;#group_by_provider&lt;/code&gt; property, default &lt;code&gt;FALSE&lt;/code&gt;, so existing callers keep a flat &lt;code&gt;#options&lt;/code&gt;. &lt;code&gt;RestrictToTopic&lt;/code&gt; sets it to &lt;code&gt;TRUE&lt;/code&gt;. Callers that iterate or filter the options keep the flat method: &lt;code&gt;Utility\Tokenizer&lt;/code&gt; and &lt;code&gt;SearchApiAiSearchBackend::getModelTokenizerOptions()&lt;/code&gt;. The deprecated &lt;code&gt;ai_external_moderation&lt;/code&gt; &lt;code&gt;ModerationConfigurations&lt;/code&gt; form also stays flat. It limits its &amp;quot;Add Another Model&amp;quot; selects with &lt;code&gt;count($moderation_models) - 1&lt;/code&gt;, which would count providers instead of models if grouped.&lt;/p&gt;
-&lt;p&gt;The issue text also lists the &lt;code&gt;ai_ckeditor&lt;/code&gt; plugins. The final commits on &lt;code&gt;1.x&lt;/code&gt; do not touch them (the squashed commit notes that 1.x no longer has the ai_ckeditor files).&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To get grouped options in your own form, either call the new manager method or opt in on the element:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;$options = \Drupal::service('ai.provider')-&amp;gt;getGroupedProviderModelOptions('moderation');
-&lt;/code&gt;&lt;/pre&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;'#type' =&amp;gt; 'ai_provider_configuration',
-'#group_by_provider' =&amp;gt; TRUE,
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Grouped options are nested arrays. Code that iterates or filters the options by key should keep using &lt;code&gt;getSimpleProviderModelOptions()&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 8, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 16, 2026 (3 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;davidbp (1xINTERNET)&lt;/li&gt;
-&lt;li&gt;csakiistvan (1xINTERNET)&lt;/li&gt;
-&lt;li&gt;cobadger (Pare &amp;amp; Co)&lt;/li&gt;
-&lt;li&gt;ajabhinavjha30 (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586486: RestrictToTopic guardrail: add opt-in logging when a topic is flagged</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586486.md</link>
-      <guid isPermaLink="false">project/ai#3586486</guid>
-      <category>Module maintainers</category>
-      <category>Site owners</category>
-      <pubDate>Wed, 16 Dec 2026 07:50:40 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 10 files, +420/−1 · php +383/−1 · md +34 · yml +3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/commit/4d0b2b824a39922752769f7f78910fca934d5ec1"&gt;4d0b2b8&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai/-/work_items/3586486"&gt;#3586486&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The Restrict to Topic guardrail has a new checkbox, &amp;quot;Log when topics are flagged&amp;quot;, off by default. When enabled, the guardrail writes a warning to the &lt;code&gt;ai&lt;/code&gt; channel of the Drupal log each time it flags a request. The entry names the guardrail and the topics involved. You can use this to confirm the guardrail fires and to tune your topic lists. Nothing is logged when the setting is off or when the request passes. Logged topics are the ones the AI model returned, so they can contain words from the user's message. Check who can read your log before enabling it.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers and site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; New &lt;code&gt;log_flagged_topics&lt;/code&gt; boolean (default &lt;code&gt;FALSE&lt;/code&gt;) in &lt;code&gt;restrict_to_topic&lt;/code&gt; guardrail settings, with schema entry; post update &lt;code&gt;ai_post_update_17001&lt;/code&gt; backfills it.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;GuardrailEntityIdAwareInterface::setGuardrailEntityId()&lt;/code&gt;; &lt;code&gt;AiGuardrail::getGuardrail()&lt;/code&gt; passes the entity ID to plugins that implement it.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;RestrictToTopic&lt;/code&gt; gets a &lt;code&gt;log_flagged_topics&lt;/code&gt; setting (default &lt;code&gt;FALSE&lt;/code&gt; in &lt;code&gt;defaultConfiguration()&lt;/code&gt;, cast to bool in &lt;code&gt;submitConfigurationForm()&lt;/code&gt;, added to the &lt;code&gt;ai.guardrail.settings.restrict_to_topic&lt;/code&gt; schema). The plugin now takes &lt;code&gt;logger.factory&lt;/code&gt; as an extra constructor argument, and a protected &lt;code&gt;logFlaggedTopics()&lt;/code&gt; helper writes the warning only when the setting is on.&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;processInput()&lt;/code&gt; logs in two cases: invalid topics found (lists the de-duplicated invalid topics), and valid topics configured but none matched. In the second case the message lists the topics the model returned that are not in the valid list, or says no valid topic was found when the model returned an empty list. The guardrail set's stop threshold is not consulted, so a request that is flagged and logged can still continue if the score is below that threshold (per the added docs).&lt;/p&gt;
-&lt;p&gt;Plugins only receive their settings, and several guardrail entities can share one plugin. To name the guardrail in the log, the commit adds &lt;code&gt;Drupal\ai\Guardrail\GuardrailEntityIdAwareInterface&lt;/code&gt; with &lt;code&gt;setGuardrailEntityId(?string)&lt;/code&gt;. &lt;code&gt;AiGuardrail::getGuardrail()&lt;/code&gt; calls it with &lt;code&gt;$this-&amp;gt;id()&lt;/code&gt; when the plugin implements it. The log falls back to the plugin ID if no entity ID was set. &lt;code&gt;ai_post_update_17001()&lt;/code&gt; sets &lt;code&gt;log_flagged_topics&lt;/code&gt; to &lt;code&gt;FALSE&lt;/code&gt; on existing &lt;code&gt;restrict_to_topic&lt;/code&gt; guardrail entities so they pass schema validation. Docs for the guardrail and the developer docs for the new interface were updated.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Existing sites: run database updates so &lt;code&gt;ai_post_update_17001()&lt;/code&gt; backfills &lt;code&gt;log_flagged_topics: false&lt;/code&gt;. To have a custom guardrail plugin learn its entity ID:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;use Drupal\ai\Guardrail\GuardrailEntityIdAwareInterface;
-
-class MyGuardrail extends AiGuardrailPluginBase implements GuardrailEntityIdAwareInterface {
-
-  protected ?string $guardrailEntityId = NULL;
-
-  public function setGuardrailEntityId(?string $guardrail_entity_id): void {
-    $this-&amp;gt;guardrailEntityId = $guardrail_entity_id;
-  }
-
-}
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Code that subclasses or instantiates &lt;code&gt;RestrictToTopic&lt;/code&gt; directly must now pass a &lt;code&gt;LoggerChannelFactoryInterface&lt;/code&gt; as the fifth constructor argument.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: June 3, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 16, 2026 (6 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;davidbp (1xINTERNET)&lt;/li&gt;
-&lt;li&gt;avinash.jha (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;prabuela&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
