@@ -14,7 +14,7 @@ _716 summaries · 52 new this week_
 
 ### Drupal Canvas
 
-_397 summaries · 7 new this week_
+_397 summaries · 6 new this week_
 
 - [#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md)
 - [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
