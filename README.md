@@ -1,4 +1,4 @@
-**TL;DR:** [1969 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1970 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_716 summaries · 52 new this week_
+_717 summaries · 53 new this week_
 
+- [#3586985: [2.x] Port #3586882: ai_automators tools declare outputs as ContextDefinition,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586985.md)
 - [#3583123: Tool Explorer has no form widget for timestamp and uri inputs](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583123.md)
 - [#3585981: Add a `dr` command for the STDIO transport](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585981.md)
-- [#3585964: Build every discovered resource and resource template provider, as tools are](https://github.com/dbuytaert/drupal-digests/blob/main/issues/mcp-server/3585964.md)
 
 ### Drupal Canvas
 
