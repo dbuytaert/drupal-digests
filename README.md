@@ -1,4 +1,4 @@
-**TL;DR:** [1971 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1974 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_718 summaries · 54 new this week_
+_721 summaries · 57 new this week_
 
+- [#3589031: Search for an existing issue before reproducing or filing a bug](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589031.md)
+- [#3589038: Teach agents Drupal's special issue title prefixes ([meta], [PP-n], [Plan] etc.)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589038.md)
 - [#3589026: Add a drupal-drupalorg-issues skill for projects on the Drupal.org issue queue,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589026.md)
-- [#3586985: [2.x] Port #3586882: ai_automators tools declare outputs as ContextDefinition,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai/3586985.md)
-- [#3583123: Tool Explorer has no form widget for timestamp and uri inputs](https://github.com/dbuytaert/drupal-digests/blob/main/issues/tool-api/3583123.md)
 
 ### Drupal Canvas
 
