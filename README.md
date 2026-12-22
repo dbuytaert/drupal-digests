@@ -1,8 +1,16 @@
-**TL;DR:** [1974 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1975 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
+
+### Drupal CMS
+
+_148 summaries · 4 new this week_
+
+- [#3591556: Starter's Utility page template stores the heading's link as an empty string,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591556.md)
+- [#3591550: Use the standalone AI DeepChat module instead of the deprecated ai_chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591550.md)
+- [#3591551: Contrib "Drupal CMS" job always runs with latest drupal/recommended-project](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591551.md)
 
 ### Drupal AI
 
@@ -27,14 +35,6 @@ _709 summaries · 6 new this week_
 - [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
 - [#3216687: Deprecate 'fast_404.excluded_paths' from system.performance.yml](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3216687.md)
 - [#3647302: Update Symfony](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3647302.md)
-
-### Drupal CMS
-
-_147 summaries · 3 new this week_
-
-- [#3591550: Use the standalone AI DeepChat module instead of the deprecated ai_chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591550.md)
-- [#3591551: Contrib "Drupal CMS" job always runs with latest drupal/recommended-project](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591551.md)
-- [#3591547: 🤖 Make Drupal CMS Helper compatible with Drupal 12](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591547.md)
 
 
 ## Rector rules
