@@ -1,12 +1,28 @@
-**TL;DR:** [1975 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1977 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
+### Drupal Canvas
+
+_398 summaries · 4 new this week_
+
+- [#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md)
+- [#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md)
+- [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
+
+### Drupal Core
+
+_710 summaries · 7 new this week_
+
+- [#3119290: Views string filtering is capped to 128 characters limit](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3119290.md)
+- [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
+- [#3216687: Deprecate 'fast_404.excluded_paths' from system.performance.yml](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3216687.md)
+
 ### Drupal CMS
 
-_148 summaries · 4 new this week_
+_148 summaries · 3 new this week_
 
 - [#3591556: Starter's Utility page template stores the heading's link as an empty string,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591556.md)
 - [#3591550: Use the standalone AI DeepChat module instead of the deprecated ai_chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591550.md)
@@ -14,27 +30,11 @@ _148 summaries · 4 new this week_
 
 ### Drupal AI
 
-_721 summaries · 57 new this week_
+_721 summaries · 43 new this week_
 
 - [#3589031: Search for an existing issue before reproducing or filing a bug](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589031.md)
 - [#3589038: Teach agents Drupal's special issue title prefixes ([meta], [PP-n], [Plan] etc.)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589038.md)
 - [#3589026: Add a drupal-drupalorg-issues skill for projects on the Drupal.org issue queue,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589026.md)
-
-### Drupal Canvas
-
-_397 summaries · 6 new this week_
-
-- [#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md)
-- [#3592424: Canvas AI: Let the code component agent create date and date-time props](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592424.md)
-- [#3592264: Canvas errors out if there's no media types on a site](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592264.md)
-
-### Drupal Core
-
-_709 summaries · 6 new this week_
-
-- [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
-- [#3216687: Deprecate 'fast_404.excluded_paths' from system.performance.yml](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3216687.md)
-- [#3647302: Update Symfony](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3647302.md)
 
 
 ## Rector rules

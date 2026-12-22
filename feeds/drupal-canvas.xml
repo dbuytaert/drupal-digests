@@ -5,6 +5,56 @@
     <description>Stay informed about developments in Drupal Canvas.</description>
     <link>https://www.drupal.org/project/canvas</link>
     <item>
+      <title>#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md</link>
+      <guid isPermaLink="false">project/canvas#3592534</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 22 Dec 2026 10:56:18 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 20 files, +223/−293 · php +222/−293 · yml +1&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/43a794788a003a33860a9ff7db3c1186f9af0c68"&gt;43a7947&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592534"&gt;#3592534&lt;/a&gt; · 1 contributor · 13 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Canvas AI no longer saves the page layout sent by the editor in the per-user private tempstore. Before, every request overwrote that single value, so a user working on two pages in two tabs could have one tab's AI agent see the other tab's layout. A request with no layout could also read a stale layout left by an earlier request. The layout is now held only for the duration of the request, so each tab's agent works with its own layout.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;CanvasAiTempStore::CURRENT_LAYOUT_KEY&lt;/code&gt;, &lt;code&gt;setData()&lt;/code&gt;, &lt;code&gt;getData()&lt;/code&gt; and &lt;code&gt;deleteData()&lt;/code&gt; removed; the current layout is read via the new &lt;code&gt;@internal&lt;/code&gt; &lt;code&gt;CanvasAiCurrentLayout&lt;/code&gt; service.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;A new &lt;code&gt;Drupal\canvas_ai\CanvasAiCurrentLayout&lt;/code&gt; service (marked &lt;code&gt;@internal&lt;/code&gt;, registered in the &lt;code&gt;canvas_ai&lt;/code&gt; services file) holds a JSON string with &lt;code&gt;setCurrentLayout()&lt;/code&gt; and &lt;code&gt;getCurrentLayout()&lt;/code&gt;. It defaults to an empty string and is not persisted between requests.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;CanvasBuilder::render()&lt;/code&gt; sets it early from &lt;code&gt;$prompt['current_layout']&lt;/code&gt;, before the early returns, so error responses and the progress lines (&lt;code&gt;getEditComponentsLine()&lt;/code&gt;) also see it. It sets an empty string when the request has none, instead of skipping the write as the old code did. &lt;code&gt;CanvasAiLegacyBuilder&lt;/code&gt; sets it the same way (empty when there are no &lt;code&gt;regions&lt;/code&gt;) and no longer deletes the tempstore entry after the page and template builder sub-agents run.&lt;/p&gt;
+&lt;p&gt;Consumers now read from the service: the &lt;code&gt;GetCurrentLayout&lt;/code&gt;, &lt;code&gt;PlaceComponents&lt;/code&gt; and &lt;code&gt;EditComponents&lt;/code&gt; tools, &lt;code&gt;CanvasAiPageBuilderHelper&lt;/code&gt; (&lt;code&gt;computePlacement()&lt;/code&gt;, &lt;code&gt;hasChildComponents()&lt;/code&gt;), and the legacy &lt;code&gt;SetAIGeneratedComponentStructure&lt;/code&gt; and &lt;code&gt;SetAIGeneratedTemplateData&lt;/code&gt; tools. &lt;code&gt;CanvasAiTempStore::CURRENT_LAYOUT_KEY&lt;/code&gt;, &lt;code&gt;setData()&lt;/code&gt;, &lt;code&gt;getData()&lt;/code&gt; and &lt;code&gt;deleteData()&lt;/code&gt; are removed, since nothing else used them. The &lt;code&gt;canvas_ai_agents_test&lt;/code&gt; &lt;code&gt;LayoutFixtureSubscriber&lt;/code&gt; now sets the fixture on the new service and its response-time cleanup is dropped.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Custom code that read or wrote the current layout through the tempstore should use the new service:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;// Before.
+$layout = $tempStore-&amp;gt;getData(CanvasAiTempStore::CURRENT_LAYOUT_KEY) ?? '';
+
+// After.
+$layout = $currentLayout-&amp;gt;getCurrentLayout();
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;where &lt;code&gt;$currentLayout&lt;/code&gt; is &lt;code&gt;\Drupal::service(\Drupal\canvas_ai\CanvasAiCurrentLayout::class)&lt;/code&gt;. The service is &lt;code&gt;@internal&lt;/code&gt;, and its constructor arguments on &lt;code&gt;CanvasAiPageBuilderHelper&lt;/code&gt;, &lt;code&gt;CanvasBuilder&lt;/code&gt; and &lt;code&gt;CanvasAiLegacyBuilder&lt;/code&gt; changed from &lt;code&gt;CanvasAiTempStore&lt;/code&gt; to &lt;code&gt;CanvasAiCurrentLayout&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 11, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 22, 2026 (10 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;akhil babu (QED42)&lt;/li&gt;
+&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
+&lt;li&gt;shqshqnk (Specbee)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md</link>
       <guid isPermaLink="false">project/canvas#3592571</guid>
@@ -724,41 +774,6 @@ X-Canvas-Workspace: canvas_default
 &lt;li&gt;cadence96 (SeeD EM)&lt;/li&gt;
 &lt;li&gt;shqshqnk (Specbee)&lt;/li&gt;
 &lt;li&gt;akhil babu (QED42)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3592388: Make `npx @drupal-canvas/create` automatically infer the site URL from environment variables</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592388.md</link>
-      <guid isPermaLink="false">project/canvas#3592388</guid>
-      <pubDate>Mon, 07 Dec 2026 09:49:15 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 5 files, +148/−20 · js +120/−4 · md +28/−16&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/a0f026185a0016e8d23c5e3e878351f10923ec56"&gt;a0f0261&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592388"&gt;#3592388&lt;/a&gt; · 1 contributor · 8 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;npx @drupal-canvas/create&lt;/code&gt; now fills in the Drupal site URL by itself when &lt;code&gt;--site-url&lt;/code&gt; and &lt;code&gt;CANVAS_SITE_URL&lt;/code&gt; are not given. It looks at &lt;code&gt;DRUPAL_URI&lt;/code&gt; first, then &lt;code&gt;DDEV_PRIMARY_URL&lt;/code&gt; (set inside DDEV containers). When it uses an inferred value it prints a message naming the source. If nothing is found, interactive runs prompt with &lt;code&gt;http://localhost&lt;/code&gt; pre-filled, and non-interactive runs still skip creating &lt;code&gt;.env&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;A new &lt;code&gt;resolveSiteUrl(flagValue, env)&lt;/code&gt; in &lt;code&gt;lib/site-url.ts&lt;/code&gt; returns &lt;code&gt;{ url, source }&lt;/code&gt; using this precedence: &lt;code&gt;--site-url&lt;/code&gt;, &lt;code&gt;CANVAS_SITE_URL&lt;/code&gt;, &lt;code&gt;DRUPAL_URI&lt;/code&gt;, &lt;code&gt;DDEV_PRIMARY_URL&lt;/code&gt;. The first two are treated as explicit: an invalid value is returned as is and rejected by the existing validation in the caller. The two inferred variables are checked with &lt;code&gt;validateSiteUrl()&lt;/code&gt; and skipped when blank or not an http(s) URL (for example &lt;code&gt;DRUPAL_URI=default&lt;/code&gt; is ignored). The command in the CLI entry point calls it instead of reading &lt;code&gt;options.siteUrl ?? process.env.CANVAS_SITE_URL&lt;/code&gt;, logs &lt;code&gt;Using site URL ... from &amp;lt;source&amp;gt;.&lt;/code&gt; for anything other than the flag, and passes &lt;code&gt;initialValue: DEFAULT_SITE_URL&lt;/code&gt; (&lt;code&gt;http://localhost&lt;/code&gt;) to the prompt. README tables and a minor changeset for &lt;code&gt;@drupal-canvas/create&lt;/code&gt; were updated, and unit tests cover the precedence.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 18, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 7, 2026 (18 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;kaustab_roy&lt;/li&gt;
-&lt;li&gt;phenaproxima (Acquia)&lt;/li&gt;
-&lt;li&gt;balintbrews (Acquia)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
