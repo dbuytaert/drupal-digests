@@ -6,7 +6,7 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_727 summaries · 39 new this week_
+_727 summaries · 25 new this week_
 
 - [#3601343: Add agent skills for using the installer and publish them to Pages under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601343.md)
 - [#3601422: Add an interactive cleanup command for unused Docker images, networks and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601422.md)
@@ -14,7 +14,7 @@ _727 summaries · 39 new this week_
 
 ### Drupal Core
 
-_711 summaries · 5 new this week_
+_711 summaries · 4 new this week_
 
 - [#3626221: Improve performance by only instantiating enabled fields when creating a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3626221.md)
 - [#3119290: Views string filtering is capped to 128 characters limit](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3119290.md)
@@ -22,7 +22,7 @@ _711 summaries · 5 new this week_
 
 ### Drupal Canvas
 
-_399 summaries · 4 new this week_
+_399 summaries · 3 new this week_
 
 - [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
 - [#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md)
