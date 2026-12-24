@@ -1,32 +1,32 @@
-**TL;DR:** [1986 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1998 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
+### Drupal Canvas
+
+_400 summaries · 4 new this week_
+
+- [#3592247: Canvas AI: Improve prompt caching of the Canvas page agent](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592247.md)
+- [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
+- [#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md)
+
 ### Drupal AI
 
-_728 summaries · 21 new this week_
+_739 summaries · 29 new this week_
 
-- [#3586826: Fix the CI pipeline that fails on Drupal 11.5, AI 1.6 and Coder 9](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586826.md)
-- [#3601343: Add agent skills for using the installer and publish them to Pages under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601343.md)
-- [#3601422: Add an interactive cleanup command for unused Docker images, networks and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601422.md)
+- [#3586720: Check the workflow transition permissions of a schedule from the new moderation...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586720.md)
+- [#3586782: Keep the Never include of the running agent when the tool input has a different...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586782.md)
+- [#3586691: Context item form: "Context Scope" renders after the vertical tabs and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586691.md)
 
 ### Drupal Core
 
-_711 summaries · 4 new this week_
+_711 summaries · 2 new this week_
 
 - [#3626221: Improve performance by only instantiating enabled fields when creating a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3626221.md)
 - [#3119290: Views string filtering is capped to 128 characters limit](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3119290.md)
 - [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
-
-### Drupal Canvas
-
-_399 summaries · 3 new this week_
-
-- [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
-- [#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md)
-- [#3592571: Remove the legacy CLI build pipeline and unnecessary runtime dependencies](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592571.md)
 
 ### Drupal CMS
 

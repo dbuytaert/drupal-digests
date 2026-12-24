@@ -5,6 +5,50 @@
     <description>Stay informed about developments in Drupal Canvas.</description>
     <link>https://www.drupal.org/project/canvas</link>
     <item>
+      <title>#3592247: Canvas AI: Improve prompt caching of the Canvas page agent</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592247.md</link>
+      <guid isPermaLink="false">project/canvas#3592247</guid>
+      <category>Site owners</category>
+      <pubDate>Thu, 24 Dec 2026 13:07:47 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 23 files, +348/−27 · yml +257/−15 · php +91/−12&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/24cf3cc776e9f5dce025bbe5692affe5906a8461"&gt;24cf3cc&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592247"&gt;#3592247&lt;/a&gt; · 1 contributor · 25 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The Canvas AI page agent's system prompt no longer contains values that change on every request (the page layout, the selected component, and the page title and description). This lets AI providers cache the prompt between requests. The changing values now travel in the user message's context block, and the agent can call a &lt;code&gt;get_current_layout&lt;/code&gt; tool when it needs a fresh layout. An update hook resets the page agent's prompt and tool configuration to the new shipped version, so any local customizations to those settings are overwritten.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Database update:&lt;/strong&gt; &lt;code&gt;canvas_ai_post_update_0018_page_agent_prompt_caching()&lt;/code&gt; overwrites &lt;code&gt;system_prompt&lt;/code&gt;, &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;tool_settings&lt;/code&gt;, &lt;code&gt;tool_usage_limits&lt;/code&gt; and &lt;code&gt;default_information_tools&lt;/code&gt; on the existing page agent.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; &lt;code&gt;ai_agents.ai_agent.drupal_canvas_page_agent&lt;/code&gt; gets a new system prompt, the &lt;code&gt;canvas_ai:get_current_layout&lt;/code&gt; tool, and no &lt;code&gt;current_layout&lt;/code&gt; default information tool.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The shipped agent config (&lt;code&gt;drupal_canvas_page_agent&lt;/code&gt;) drops the &lt;code&gt;[canvas_ai:active_component_uuid]&lt;/code&gt;, &lt;code&gt;[canvas_ai:page_title]&lt;/code&gt; and &lt;code&gt;[canvas_ai:page_description]&lt;/code&gt; tokens from &lt;code&gt;system_prompt&lt;/code&gt;. The &lt;code&gt;current_layout&lt;/code&gt; entry is removed from &lt;code&gt;default_information_tools&lt;/code&gt;, leaving only the static component catalog. &lt;code&gt;canvas_ai:get_current_layout&lt;/code&gt; is added to &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;tool_settings&lt;/code&gt; and &lt;code&gt;tool_usage_limits&lt;/code&gt;. The prompt text now tells the agent that the layout is in the &lt;code&gt;&amp;lt;context&amp;gt;&lt;/code&gt; block, that the &lt;code&gt;place_components&lt;/code&gt; result carries the latest layout, and that it should call &lt;code&gt;get_current_layout&lt;/code&gt; otherwise. The placement rule for the first section also changed: &lt;code&gt;inside&lt;/code&gt; only if the region is empty, otherwise &lt;code&gt;below&lt;/code&gt; the last top-level component unless the user names a position.&lt;/p&gt;
+&lt;p&gt;In &lt;code&gt;CanvasBuilder&lt;/code&gt;, &lt;code&gt;getAgentExtraContext()&lt;/code&gt; now takes the agent ID. For &lt;code&gt;drupal_canvas_page_agent&lt;/code&gt; only, it appends a lead-in sentence plus &lt;code&gt;Json::encode($prompt['current_layout'])&lt;/code&gt; to the context of the user message. If the client sent no layout, it appends 'The page layout was not sent with this message.' The same JSON encoding is what the &lt;code&gt;get_current_layout&lt;/code&gt; tool returns. Test fixtures for recorded provider requests were updated to match.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;canvas_ai_post_update_0018_page_agent_prompt_caching()&lt;/code&gt; reads the shipped config from &lt;code&gt;config/install&lt;/code&gt; and sets only the five changed keys on the existing page agent, which keeps its uuid and &lt;code&gt;_core&lt;/code&gt; hash. It does nothing if the agent config does not exist. It logs a warning that local customizations were overwritten.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Run database updates (&lt;code&gt;drush updb&lt;/code&gt;). If you customized the page agent's &lt;code&gt;system_prompt&lt;/code&gt;, &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;tool_settings&lt;/code&gt;, &lt;code&gt;tool_usage_limits&lt;/code&gt; or &lt;code&gt;default_information_tools&lt;/code&gt; directly, re-apply those changes afterwards. The update logs a warning from &lt;code&gt;canvas_ai&lt;/code&gt; when it overwrites them. Agent behavior is best extended through the Context Control Center or custom event subscribers.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 23, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 24, 2026 (2 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;akhil babu (QED42)&lt;/li&gt;
+&lt;li&gt;annmarysruthy (QED42)&lt;/li&gt;
+&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3592309: Workspaces MR 22: list pending changes whose only changed translation is not the default</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md</link>
       <guid isPermaLink="false">project/canvas#3592309</guid>
@@ -735,36 +779,6 @@ X-Canvas-Workspace: canvas_default
 &lt;li&gt;wotnak (Smartbees)&lt;/li&gt;
 &lt;li&gt;ivan zugec&lt;/li&gt;
 &lt;li&gt;balintbrews (Acquia)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3592418: Drupal 11.5 fail: Code components with non-Latin prop names can't be published</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592418.md</link>
-      <guid isPermaLink="false">project/canvas#3592418</guid>
-      <pubDate>Mon, 07 Dec 2026 15:43:55 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Canvas&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +100/−3 · php +100/−3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/commit/f2635706e6de438873eb8192c7bb530c36ee258b"&gt;f263570&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/canvas/-/work_items/3592418"&gt;#3592418&lt;/a&gt; · 1 contributor · 6 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;On Drupal 11.5, core only accepts component prop names that are valid Twig variable names. Canvas code components whose props were named with non-Latin letters (for example &lt;code&gt;заголовок&lt;/code&gt; or &lt;code&gt;标题&lt;/code&gt;), a leading digit (&lt;code&gt;3Columns&lt;/code&gt;), or characters like &lt;code&gt;-&lt;/code&gt; could no longer be published: saving failed with a 422 validation error. Those names validate again, so existing components keep working without an update path. Code component props reach the component as JSON, not as Twig variables.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;JsComponentHasValidAndSupportedSdcMetadataConstraintValidator&lt;/code&gt; runs the code component's SDC-equivalent definition through core's &lt;code&gt;ComponentValidator::validateDefinition()&lt;/code&gt;. Before that call, the new private static &lt;code&gt;replacePropNamesThatAreNotTwigVariables()&lt;/code&gt; swaps each prop name not matching &lt;code&gt;/^[a-zA-Z_][a-zA-Z0-9_]*$/&lt;/code&gt; for a placeholder (&lt;code&gt;canvas_prop_0&lt;/code&gt;, &lt;code&gt;canvas_prop_1&lt;/code&gt;, ..., skipping any name already used by a prop or slot), and rewrites &lt;code&gt;props.required&lt;/code&gt; to match. A prop name that is also a slot name is left alone, so core still reports the prop/slot collision. Validation messages are mapped back with &lt;code&gt;strtr()&lt;/code&gt; so errors name the original prop, e.g. &lt;code&gt;[props.properties.заголовок.enum]&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The code carries a &lt;code&gt;@todo&lt;/code&gt; to remove this once Canvas disallows such names (work item 3592485 on the Canvas tracker). &lt;code&gt;JavaScriptComponentValidationTest::testPropNamesThatAreNotTwigVariables()&lt;/code&gt; covers &lt;code&gt;заголовок&lt;/code&gt;, &lt;code&gt;标题&lt;/code&gt;, &lt;code&gt;3Columns&lt;/code&gt; and &lt;code&gt;my-prop&lt;/code&gt;. The equivalent slot-name change in core is tracked in &lt;a href="https://www.drupal.org/node/3592407"&gt;#3592407&lt;/a&gt;, not handled here.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: November 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 7, 2026 (13 days later)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
