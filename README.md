@@ -6,7 +6,7 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal Canvas
 
-_400 summaries · 4 new this week_
+_400 summaries · 3 new this week_
 
 - [#3592247: Canvas AI: Improve prompt caching of the Canvas page agent](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592247.md)
 - [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
@@ -14,7 +14,7 @@ _400 summaries · 4 new this week_
 
 ### Drupal AI
 
-_739 summaries · 29 new this week_
+_739 summaries · 28 new this week_
 
 - [#3586720: Check the workflow transition permissions of a schedule from the new moderation...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586720.md)
 - [#3586782: Keep the Never include of the running agent when the tool input has a different...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586782.md)
