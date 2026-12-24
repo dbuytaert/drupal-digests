@@ -1,4 +1,4 @@
-**TL;DR:** [1985 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [1986 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_727 summaries · 25 new this week_
+_728 summaries · 21 new this week_
 
+- [#3586826: Fix the CI pipeline that fails on Drupal 11.5, AI 1.6 and Coder 9](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586826.md)
 - [#3601343: Add agent skills for using the installer and publish them to Pages under...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601343.md)
 - [#3601422: Add an interactive cleanup command for unused Docker images, networks and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601422.md)
-- [#3601408: Update the one-line installer to install Skills from AI Best Practices using...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601408.md)
 
 ### Drupal Core
 
