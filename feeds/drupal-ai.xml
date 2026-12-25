@@ -5,6 +5,219 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3586647: select() leaves the request entity applied and the List tool clears hints it did not set</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586647.md</link>
+      <guid isPermaLink="false">project/ai_context#3586647</guid>
+      <category>Module maintainers</category>
+      <pubDate>Fri, 25 Dec 2026 03:44:18 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 13 files, +976/−87 · php +868/−59 · md +108/−28&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/d78eb09a5171397b723acb189f82a21b701bf983"&gt;d78eb09&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586647"&gt;#3586647&lt;/a&gt; · 1 contributor · 11 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;An entity given to an AI Context selection, including the &lt;code&gt;entity_type&lt;/code&gt; and &lt;code&gt;entity_id&lt;/code&gt; inputs of the Get Relevant and List tools, now applies only to that selection. Afterward the earlier request entity is restored. Before, the entity stayed on the request, so a later tool call or pull without entity inputs could match it. The pushed prompt could also lose an entity hint that another module had set. The List tool also no longer removes an entity or bundle hint that other code had set.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; An entity passed to &lt;code&gt;select()&lt;/code&gt;, &lt;code&gt;getResult()&lt;/code&gt;, &lt;code&gt;getRenderedContext()&lt;/code&gt; or the Get Relevant and List tools now applies only to that selection and is no longer left on the request.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;AiContextRequestInfoResolver::runWithEntityHint($entityType, $entityId, $callback)&lt;/code&gt; runs a callback with a temporary request entity hint and restores the earlier one.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The Entity Types, Specific Entities and Taxonomy Terms scopes read the current entity from &lt;code&gt;AiContextRequestInfoResolver&lt;/code&gt;, not from the selection. A selection for another entity must therefore be on the request while the scopes run. The fix adds &lt;code&gt;AiContextRequestInfoResolver::runWithEntityHint()&lt;/code&gt;. It saves the &lt;code&gt;ai_context_entity_type&lt;/code&gt; and &lt;code&gt;ai_context_entity_id&lt;/code&gt; request attributes, calls &lt;code&gt;setEntity()&lt;/code&gt;, runs the callback, and restores the saved values in &lt;code&gt;finally&lt;/code&gt;, also when the callback throws. Nested calls restore in order. Only those two attributes are touched, so the path and bundle hint stay. The restore targets the request that received the hint. Without a current request the callback just runs. The temporary hint is not recorded for &lt;code&gt;resetRequestInfo()&lt;/code&gt;, so a later push reset does not drop a hint another module set for the whole request.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiContextSelector::select()&lt;/code&gt; now wraps a new private &lt;code&gt;selectWithinEntityContext()&lt;/code&gt; in &lt;code&gt;runWithEntityHint()&lt;/code&gt; when the selection has both entity type and ID. This replaces the old &lt;code&gt;setEntityContext()&lt;/code&gt; that used &lt;code&gt;applyEntity()&lt;/code&gt;. &lt;code&gt;ListAiContextItems&lt;/code&gt; does the same through a new private &lt;code&gt;filterByRequestAndScope()&lt;/code&gt;, replacing its &lt;code&gt;setEntity()&lt;/code&gt; plus &lt;code&gt;clearEntity()&lt;/code&gt; in &lt;code&gt;finally&lt;/code&gt;, which wiped hints it had not set. A selection with only one of type or ID gets no hint.&lt;/p&gt;
+&lt;p&gt;Cache consequence: a result carries the selection entity's cache tags, but cache contexts cannot vary by an entity the caller passes. After &lt;code&gt;select()&lt;/code&gt;, &lt;code&gt;ai_context.entity_item&lt;/code&gt; describes the request entity again. The docs (&lt;code&gt;api-stability.md&lt;/code&gt; and the caching section) now say that code caching a result for a passed entity must add that entity to its cache keys, plus contexts and tags for how it picks the entity, for example &lt;code&gt;node_list&lt;/code&gt; for the newest article. Entity from generic chat &lt;code&gt;entity_context&lt;/code&gt; metadata now lasts only for &lt;code&gt;select()&lt;/code&gt;. A cleaner design that passes the entity to the scopes directly is tracked in &lt;a href="https://www.drupal.org/node/3586757"&gt;#3586757&lt;/a&gt;. The change follows &lt;a href="https://www.drupal.org/node/3586595"&gt;#3586595&lt;/a&gt; and is row 9 of the decision table in &lt;a href="https://www.drupal.org/node/3586615"&gt;#3586615&lt;/a&gt;.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Custom code that relied on the entity staying on the request after &lt;code&gt;select()&lt;/code&gt; must pass the entity on each selection. Code that caches a result for a passed entity must include it in the cache keys, for example:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;$result = $selectionFactory-&amp;gt;getResult(requestEntity: $node);
+// Add the entity to the cache keys of the render array that holds the result.
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;A tool call that runs later in the same request must send its own &lt;code&gt;entity_type&lt;/code&gt; and &lt;code&gt;entity_id&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: October 22, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 25, 2026 (2 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586689: [Accessibility] Subcontext count badge fails contrast in dark mode (4.2:1)</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586689.md</link>
+      <guid isPermaLink="false">project/ai_context#3586689</guid>
+      <category>Front-end developers</category>
+      <pubDate>Fri, 25 Dec 2026 02:38:16 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +173/−0 · php +166 · css +7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/b68ab9be1282e48f7dd83c3cf0750b82d1a3c3b8"&gt;b68ab9b&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586689"&gt;#3586689&lt;/a&gt; · 1 contributor · 19 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;In Gin's dark mode, the number beside &amp;quot;Subcontext items&amp;quot; on the context item view page now has enough contrast to read. It was 4.2:1 and is now above the 4.5:1 that WCAG 2.2 SC 1.4.3 requires for 11px text. Light mode and the badge size are unchanged.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects front-end developers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; Adds a &lt;code&gt;.gin--dark-mode .ai-context-item-entity__count&lt;/code&gt; rule setting &lt;code&gt;color: var(--gin-color-text)&lt;/code&gt; in &lt;code&gt;css/ai_context_item.css&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The badge &lt;code&gt;.ai-context-item-entity__count&lt;/code&gt; used &lt;code&gt;var(--gin-color-text-light)&lt;/code&gt; on &lt;code&gt;var(--gin-bg-layer2)&lt;/code&gt;. In dark mode that pair measured 4.21:1. A new rule scoped to &lt;code&gt;.gin--dark-mode&lt;/code&gt; in &lt;code&gt;css/ai_context_item.css&lt;/code&gt; switches the text to &lt;code&gt;var(--gin-color-text)&lt;/code&gt;, which the code comment gives as 7.43:1. Light mode keeps the light text color (6.42:1). The fill and the 11px font size are untouched.&lt;/p&gt;
+&lt;p&gt;A new &lt;code&gt;AiContextItemCountBadgeContrastJsTest&lt;/code&gt; functional JavaScript test covers the fix. Gin is not installed in the test site, so the test injects the Gin 5.0.16 values of the three tokens, toggles the &lt;code&gt;gin--dark-mode&lt;/code&gt; class, and computes the contrast ratio from the computed styles in both modes.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 4, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 25, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
+&lt;li&gt;pranavdoodleweb (DoodleWeb)&lt;/li&gt;
+&lt;li&gt;kati.vera (Mearra)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586688: [Accessibility] Context item parent link relies on colour alone (WCAG 1.4.1)</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586688.md</link>
+      <guid isPermaLink="false">project/ai_context#3586688</guid>
+      <category>Front-end developers</category>
+      <pubDate>Fri, 25 Dec 2026 02:38:15 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +136/−2 · php +129 · css +7/−2&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/23121f2e4f5b48d76ec5fce546b773eeb5dba110"&gt;23121f2&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586688"&gt;#3586688&lt;/a&gt; · 1 contributor · 16 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;On the context item page, the parent link in the &amp;quot;Sub-item of&amp;quot; line above the title is now always underlined. Before, it was only distinguished by colour, which failed WCAG 1.4.1 (Use of Color) because its contrast against the surrounding text was well under 3:1 in light and dark modes. The link text and destination are unchanged.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects front-end developers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Theme change:&lt;/strong&gt; &lt;code&gt;.ai-context-item-entity__eyebrow-link&lt;/code&gt; is now underlined in all states; themes overriding this selector's &lt;code&gt;text-decoration&lt;/code&gt; may need updating.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The fix is in &lt;code&gt;css/ai_context_item.css&lt;/code&gt;. &lt;code&gt;.ai-context-item-entity__eyebrow-link&lt;/code&gt; previously set &lt;code&gt;text-decoration: none&lt;/code&gt;, including on &lt;code&gt;:hover&lt;/code&gt; and &lt;code&gt;:focus&lt;/code&gt;. It now sets &lt;code&gt;text-decoration-line: underline&lt;/code&gt; in the base and the hover/focus rules, so the underline never disappears on interaction. &lt;code&gt;text-decoration-style&lt;/code&gt; uses &lt;code&gt;var(--gin-link-decoration-style, solid)&lt;/code&gt;, so Gin gets its dotted underline and other themes get a solid one. The commit adds a FunctionalJavascript test, &lt;code&gt;AiContextItemParentLinkJsTest&lt;/code&gt;, that checks the computed &lt;code&gt;textDecorationLine&lt;/code&gt; before hover, on hover and on focus under Claro.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 4, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 25, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
+&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;kati.vera (Mearra)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586807: On the preview of a new node, context selection loads the node with a NULL ID and fails</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586807.md</link>
+      <guid isPermaLink="false">project/ai_context#3586807</guid>
+      <pubDate>Fri, 25 Dec 2026 02:34:39 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +83/−7 · php +83/−7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/fc0fd853be116709695bf5b05fb441bd5f5ef05f"&gt;fc0fd85&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586807"&gt;#3586807&lt;/a&gt; · 1 contributor · 14 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;On the preview page of a new, unsaved node, AI Context could fail to select any context. With PHP assertions on, the agent got no AI Context at all and the log showed &amp;quot;Failed to append context&amp;quot;. With assertions off, &lt;code&gt;array_flip()&lt;/code&gt; warnings were logged. Selection now works on the preview route, and terms selected on the unsaved node still match.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;On &lt;code&gt;/node/preview/{node_preview}/{view_mode_id}&lt;/code&gt; the route holds an unsaved node. &lt;code&gt;AiContextRequestInfoResolver::getEntity()&lt;/code&gt; therefore returned &lt;code&gt;['entity_type' =&amp;gt; 'node', 'entity_id' =&amp;gt; NULL]&lt;/code&gt;. &lt;code&gt;AiContextSelector::addRequestEntityItemCacheability()&lt;/code&gt; and &lt;code&gt;AiContextEntityItemCacheContext::getCacheableMetadata()&lt;/code&gt; then called &lt;code&gt;load(NULL)&lt;/code&gt;. That throws an &lt;code&gt;AssertionError&lt;/code&gt; with assertions on, and both callers catch only &lt;code&gt;\Exception&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The fix adds an &lt;code&gt;entity_id === NULL&lt;/code&gt; check before the load in those two places, and also in &lt;code&gt;AiContextSelector::loadEntityItemCandidateIds()&lt;/code&gt;, which now returns an empty list because no context item can reference an unsaved entity. The resolver still returns the route node, so the Entity Types and Taxonomy Terms scopes keep matching on it. Returning &lt;code&gt;NULL&lt;/code&gt; from &lt;code&gt;getEntity()&lt;/code&gt; was not chosen, because it would stop term matching on the preview and let token values win over the route node. The &lt;code&gt;getEntity()&lt;/code&gt; docblock now types &lt;code&gt;entity_id&lt;/code&gt; as &lt;code&gt;int|string|null&lt;/code&gt; and says the ID is &lt;code&gt;NULL&lt;/code&gt; for an unsaved entity. Kernel tests cover the cache context, the selector, and term matching on an unsaved node.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 4, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 25, 2026 (20 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;zorz (Point Blank)&lt;/li&gt;
+&lt;li&gt;sapatevaibhav (QED42)&lt;/li&gt;
+&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
+&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3586811: Warn when a scope plugin extends a shipped scope plugin class, and document how to change the shipped scopes</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586811.md</link>
+      <guid isPermaLink="false">project/ai_context#3586811</guid>
+      <category>Module maintainers</category>
+      <pubDate>Fri, 25 Dec 2026 00:51:59 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 19 files, +535/−23 · php +432/−17 · md +82/−6 · yml +21&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/41d8f982639b404069256c3f46252c5d8be967f3"&gt;41d8f98&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586811"&gt;#3586811&lt;/a&gt; · 1 contributor · 9 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;AI Context now warns when a scope plugin extends one of its shipped scope plugin classes. The warning appears on the Status report (and so in &lt;code&gt;drush core:requirements&lt;/code&gt;) and on the Scope Settings page, with one line per affected plugin. This matters because in the coming 1.1 release the scope resolver calls new methods on the shipped plugins. A subclass that only overrides the old matching methods can then be skipped silently, so items could reach the AI that the site's code meant to keep out. The docs now describe the supported ways to change a shipped scope.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Deprecation:&lt;/strong&gt; Extending the shipped scope plugin classes (&lt;code&gt;AiContextScopeUseCase&lt;/code&gt;, &lt;code&gt;AiContextScopeLanguage&lt;/code&gt;, etc.) is now discouraged and warned about; 1.1 marks them &lt;code&gt;@internal&lt;/code&gt; and &lt;code&gt;@final&lt;/code&gt;, 2.0 makes them &lt;code&gt;final&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;AiContextScopeManager&lt;/code&gt; gets &lt;code&gt;getPluginsThatExtendShippedClasses()&lt;/code&gt;, which loops over &lt;code&gt;getDefinitions()&lt;/code&gt; and uses &lt;code&gt;is_subclass_of()&lt;/code&gt; on each definition's &lt;code&gt;class&lt;/code&gt; against a private &lt;code&gt;SHIPPED_SCOPE_PLUGIN_CLASSES&lt;/code&gt; list of the nine shipped classes. There is no method reflection. A definition that uses a shipped class itself is not reported. It catches both a new plugin ID with a subclass and a shipped plugin ID whose &lt;code&gt;class&lt;/code&gt; was replaced in &lt;code&gt;hook_ai_context_scope_info_alter()&lt;/code&gt;. &lt;code&gt;getShippedClassWarnings()&lt;/code&gt; turns the result into &lt;code&gt;TranslatableMarkup&lt;/code&gt; messages.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;ai_context_requirements()&lt;/code&gt; adds an &lt;code&gt;ai_context_scope_subclasses&lt;/code&gt; row with &lt;code&gt;REQUIREMENT_WARNING&lt;/code&gt; when there are warnings, and was restructured to build and return an array instead of returning early. &lt;code&gt;AiContextScopeOverviewForm&lt;/code&gt; renders the same messages through a &lt;code&gt;status_messages&lt;/code&gt; element.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;_ai_context_entity_item_scope()&lt;/code&gt; now returns NULL when the &lt;code&gt;entity_item&lt;/code&gt; plugin is not an &lt;code&gt;AiContextScopeEntityItem&lt;/code&gt; instance (previously an &lt;code&gt;assert()&lt;/code&gt;), so context item forms tolerate a replaced class that extends &lt;code&gt;AiContextScopeBase&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Docs: a new &amp;quot;Upgrade from 1.0.1&amp;quot; section in &lt;code&gt;docs/developers/api-stability.md&lt;/code&gt;, a &amp;quot;Change a shipped scope&amp;quot; section in &lt;code&gt;docs/developers/custom_scopes.md&lt;/code&gt; (alter hooks, scope settings forms, own plugin extending &lt;code&gt;AiContextScopeBase&lt;/code&gt;), and updated notes in &lt;code&gt;hooks.md&lt;/code&gt;, &lt;code&gt;public_api.md&lt;/code&gt; and the &lt;code&gt;hook_ai_context_scope_info_alter()&lt;/code&gt; docblock. Kernel tests and three test modules were added.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;If a scope plugin extends a shipped class, change it to extend &lt;code&gt;AiContextScopeBase&lt;/code&gt;, or use &lt;code&gt;hook_ai_context_scope_info_alter()&lt;/code&gt; / &lt;code&gt;hook_ai_context_scope_values_alter()&lt;/code&gt;. Example of the pattern now warned about, from the test module:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;final class AiContextScopeTestReplacedUseCase extends AiContextScopeUseCase {}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Note that stored values are keyed by plugin ID, so a plugin with a new ID does not read the old values. Do not replace the class of &lt;code&gt;entity_item&lt;/code&gt; with a subclass of a shipped class.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 8, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 25, 2026 (16 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Key contributors&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
+&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3586720: Check the workflow transition permissions of a schedule from the new moderation state</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586720.md</link>
       <guid isPermaLink="false">project/ai_context#3586720</guid>
@@ -556,196 +769,6 @@ if (!empty($form['enabled']['#disabled'])) {
 &lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
 &lt;li&gt;alex ua (Zivtech)&lt;/li&gt;
 &lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3601399: Local repo path with @ref is silently rewritten into a drupalcode URL</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601399.md</link>
-      <guid isPermaLink="false">project/one_line_installer#3601399</guid>
-      <pubDate>Wed, 23 Dec 2026 09:08:58 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 32 files, +1050/−47 · bats +611/−5 · sh +320/−27 · md +111/−10 · txt +3 · 1 +3/−3 · yml +2/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/one_line_installer/-/commit/428a992230fa9efb60860ad6fa3fcc5d541cc1a9"&gt;428a992&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/one_line_installer/-/work_items/3601399"&gt;#3601399&lt;/a&gt; · 1 contributor · 38 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Giving the installer a local directory with an &lt;code&gt;@&amp;lt;ref&amp;gt;&lt;/code&gt; suffix, for example &lt;code&gt;drupalaibp ./team-config@1.2.x&lt;/code&gt;, used to fail. The path was rewritten into a &lt;code&gt;git.drupalcode.org&lt;/code&gt; URL, and the error blamed the branch name and git access. The installer now clones the local repository at that ref and builds from it, so you can test a config branch from a local clone before pushing it. A path-looking source that isn't a directory now fails with an error naming the path. &lt;code&gt;pull&lt;/code&gt; also accepts a local git repository.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The cause was in &lt;code&gt;resolve_config_source&lt;/code&gt;. The &lt;code&gt;-d&lt;/code&gt; test ran on the raw argument, including the &lt;code&gt;@ref&lt;/code&gt; suffix, so it never matched. The value then fell through to the &lt;code&gt;owner/repo&lt;/code&gt; rule in &lt;code&gt;_git_repo_url&lt;/code&gt;, which prefixed &lt;code&gt;https://git.drupalcode.org/&lt;/code&gt;. The raw-argument &lt;code&gt;-d&lt;/code&gt; test still runs first, so a directory whose own name contains &lt;code&gt;@&lt;/code&gt; still wins. Only after that is the ref split off.&lt;/p&gt;
-&lt;p&gt;For &lt;code&gt;dir@ref&lt;/code&gt;, a new &lt;code&gt;_local_repo_url&lt;/code&gt; turns the directory into a &lt;code&gt;file://&lt;/code&gt; URL, and &lt;code&gt;_require_local_git_repo&lt;/code&gt; first checks that it is a git repository (a &lt;code&gt;.git&lt;/code&gt; directory or file, or a bare repo layout). The source is then classified as &lt;code&gt;url&lt;/code&gt;, so &lt;code&gt;load_config_url&lt;/code&gt; clones it at the ref into a scratch directory and leaves your working copy untouched. The URL is &lt;code&gt;file://&lt;/code&gt; rather than a bare path because a local-path clone hard-links objects. &lt;code&gt;_local_repo_url&lt;/code&gt; clears &lt;code&gt;CDPATH&lt;/code&gt;, passes &lt;code&gt;--&lt;/code&gt; to &lt;code&gt;cd&lt;/code&gt;, and escapes &lt;code&gt;%&lt;/code&gt; as &lt;code&gt;%25&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;A new &lt;code&gt;_is_path_like&lt;/code&gt; helper matches &lt;code&gt;/…&lt;/code&gt;, &lt;code&gt;./…&lt;/code&gt;, &lt;code&gt;../…&lt;/code&gt; and &lt;code&gt;~/…&lt;/code&gt;. &lt;code&gt;_git_repo_url&lt;/code&gt; no longer treats such a source as &lt;code&gt;owner/repo&lt;/code&gt; shorthand. A path-looking source that isn't a directory dies naming the path. This check runs before &lt;code&gt;_git_repo_url&lt;/code&gt;, because &lt;code&gt;_git_repo_url&lt;/code&gt; passes a &lt;code&gt;.git&lt;/code&gt; suffix through to git unchanged. A literal &lt;code&gt;~/&lt;/code&gt; is expanded first. &lt;code&gt;_is_owner_repo_shorthand&lt;/code&gt; keeps &lt;code&gt;project/foo@ref&lt;/code&gt; meaning drupal.org even when &lt;code&gt;./project/foo&lt;/code&gt; exists. In that case &lt;code&gt;resolve_config_source&lt;/code&gt; warns and suggests the &lt;code&gt;./&lt;/code&gt; form.&lt;/p&gt;
-&lt;p&gt;Other changes:&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;code&gt;_git_clone_ref&lt;/code&gt; drops &lt;code&gt;--depth 1&lt;/code&gt; for &lt;code&gt;file://&lt;/code&gt; URLs, because git refuses to push from a shallow clone. For &lt;code&gt;file://&lt;/code&gt; it also words the failure as 'ref must exist as a local branch or tag', not as an access problem.&lt;/li&gt;
-&lt;li&gt;After cloning, &lt;code&gt;_reset_local_clone_origin&lt;/code&gt; points the project's &lt;code&gt;origin&lt;/code&gt; at the checkout's own &lt;code&gt;origin&lt;/code&gt;, or removes &lt;code&gt;origin&lt;/code&gt; if there is none. A bare repo's &lt;code&gt;file://&lt;/code&gt; origin is kept.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;step_write_agents_md_block&lt;/code&gt; skips the 'push back to origin' paragraph when the origin is local or missing.&lt;/li&gt;
-&lt;li&gt;The &lt;code&gt;--github-setup&lt;/code&gt; warning for &lt;code&gt;--config-url&lt;/code&gt; builds is reworded.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;drupalaibp_setup_site_command&lt;/code&gt; now dies when &lt;code&gt;--ref&lt;/code&gt; is combined with &lt;code&gt;--config-path&lt;/code&gt;. It names the &lt;code&gt;&amp;lt;dir&amp;gt;@&amp;lt;ref&amp;gt;&lt;/code&gt; form instead of silently dropping the ref.&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;pull_config&lt;/code&gt; follows the same three rules, so &lt;code&gt;pull&lt;/code&gt; accepts a local git repository.&lt;/li&gt;
-&lt;li&gt;Help text, docs and &lt;code&gt;CLAUDE.md&lt;/code&gt; are updated.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To build from a local repo at a ref, write the directory with a &lt;code&gt;./&lt;/code&gt; prefix:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-bash"&gt;drupalaibp ./team-config@1.2.x
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;The ref must exist as a local branch or tag in that repository. A relative path without &lt;code&gt;./&lt;/code&gt;, such as &lt;code&gt;sub/proj@1.2.x&lt;/code&gt;, is read as the drupal.org &lt;code&gt;owner/repo&lt;/code&gt; shorthand. To give a ref to a directory whose own name contains &lt;code&gt;@&lt;/code&gt;, add a second suffix, as in &lt;code&gt;./release@2024@feat&lt;/code&gt;. Passing &lt;code&gt;--ref&lt;/code&gt; with a local directory source now errors instead of being ignored.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: August 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 23, 2026 (4 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
-&lt;li&gt;lbesenyei (Brainsum)&lt;/li&gt;
-&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
-&lt;li&gt;ahmad-khalil-imagex (ImageX)&lt;/li&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;zorz (Point Blank)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3601398: Installer dies on the ddev-router 60s health timeout with no retry or recovery guidance</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601398.md</link>
-      <guid isPermaLink="false">project/one_line_installer#3601398</guid>
-      <pubDate>Wed, 23 Dec 2026 08:43:56 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 14 files, +485/−9 · bats +337/−4 · sh +95/−4 · md +50/−1 · txt +3&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/one_line_installer/-/commit/6d793131feb83e1e80e766cd1b0f5cb9d79cef72"&gt;6d79313&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/one_line_installer/-/work_items/3601398"&gt;#3601398&lt;/a&gt; · 1 contributor · 23 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The One Line Installer no longer gives up on the first &lt;code&gt;ddev-router&lt;/code&gt; health timeout. On a busy host DDEV's router can miss its 60 second readiness deadline and report healthy a minute later. The installer now retries &lt;code&gt;ddev start&lt;/code&gt; once when it sees that specific error. If the start still fails, it prints the commands to clear the half-built project (&lt;code&gt;ddev delete -Oy &amp;lt;name&amp;gt;&lt;/code&gt;, &lt;code&gt;ddev stop --unlist &amp;lt;name&amp;gt;&lt;/code&gt;, &lt;code&gt;rm -rf &amp;lt;dir&amp;gt;&lt;/code&gt;) before it stops. A new section in the docs covers the same recovery steps.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The new &lt;code&gt;_ddev_router_retry&lt;/code&gt; helper (&lt;code&gt;src/lib/steps/_ddev_router_retry.sh&lt;/code&gt;) runs &lt;code&gt;ddev &amp;lt;subcommand&amp;gt;&lt;/code&gt;. It retries once only if &lt;code&gt;_ddev_router_timed_out&lt;/code&gt; finds a line matching &lt;code&gt;ddev-router.*(failed to become ready|health check timed out)&lt;/code&gt; in the captured stderr. Any other failure, such as a port collision or a broken &lt;code&gt;.ddev/&lt;/code&gt; config, returns immediately so it still fails fast. It returns the last attempt's exit status.&lt;/p&gt;
-&lt;p&gt;It captures only DDEV's stderr (&lt;code&gt;ddev &amp;quot;$@&amp;quot; 2&amp;gt;&amp;amp;1 1&amp;gt;&amp;amp;3 | tee &amp;quot;$log&amp;quot; &amp;gt;&amp;amp;2&lt;/code&gt; inside a &lt;code&gt;3&amp;gt;&amp;amp;1&lt;/code&gt; subshell) and passes stdout through untouched. The code comments say DDEV picks its live progress renderer by whether its own stdout is a terminal, so capturing combined output would downgrade the progress display of every start. The wiring uses &lt;code&gt;PIPESTATUS[0]&lt;/code&gt; rather than &lt;code&gt;pipefail&lt;/code&gt;, and the subshell keeps a failing &lt;code&gt;ddev&lt;/code&gt; from tripping the caller's &lt;code&gt;set -e&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The helper is used by &lt;code&gt;step_start_ddev&lt;/code&gt;, &lt;code&gt;step_restart_ddev&lt;/code&gt; (add-on restart), and &lt;code&gt;manage_existing&lt;/code&gt; (start and restart). &lt;code&gt;step_start_ddev&lt;/code&gt; now calls &lt;code&gt;_ddev_recovery_help&lt;/code&gt; and then &lt;code&gt;die&lt;/code&gt;s if the start fails. &lt;code&gt;_ddev_recovery_help&lt;/code&gt; reads the project name from &lt;code&gt;name:&lt;/code&gt; in &lt;code&gt;.ddev/config.yaml&lt;/code&gt;, falling back to the directory name. It is not printed in management mode, where the project is an existing site. The &lt;code&gt;extra_glab&lt;/code&gt; restart is left as a bare best-effort &lt;code&gt;ddev restart&lt;/code&gt;. The change also touches the developer notes and cspell word list, and adds bats tests.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: August 24, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 23, 2026 (4 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;kotekirkitadze (Omedia)&lt;/li&gt;
-&lt;li&gt;aivazashvilit (Omedia)&lt;/li&gt;
-&lt;li&gt;lbesenyei (Brainsum)&lt;/li&gt;
-&lt;li&gt;marcus_johansson (FreelyGive)&lt;/li&gt;
-&lt;li&gt;zorz (Point Blank)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3589031: Search for an existing issue before reproducing or filing a bug</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589031.md</link>
-      <guid isPermaLink="false">project/ai_best_practices#3589031</guid>
-      <pubDate>Mon, 21 Dec 2026 08:15:28 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 8 files, +85/−2 · yml +42 · md +30/−2 · json +13&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/commit/c8733fc4fa8b1b6ead6d97174371fe73f3819cce"&gt;c8733fc&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/work_items/3589031"&gt;#3589031&lt;/a&gt; · 1 contributor · 4 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The AI Best Practices skills now tell an agent to look for an existing issue before it reproduces a bug, digs into its cause, or files a report. The motivating case was an agent that spent a whole session diagnosing a Canvas bug that was already reported with a fix branch, because a web search found nothing. The skills now point agents at the project's own issue search, including closed issues, and say to add new facts to a match instead of opening a duplicate.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The guidance lands in three places in the &lt;code&gt;drupal-community-norms&lt;/code&gt; and &lt;code&gt;drupal-gitlab&lt;/code&gt; skills. A platform-agnostic norm in the community norms reference says to search the project the stack trace points at, which is often not the module where the bug showed up, and to include closed issues. &lt;code&gt;references/issues.md&lt;/code&gt; in &lt;code&gt;drupal-gitlab&lt;/code&gt; gets a &amp;quot;Search before you dig in&amp;quot; section built around &lt;code&gt;glab issue list --all --search &amp;quot;&amp;lt;term&amp;gt;&amp;quot; --repo &amp;quot;git.drupalcode.org/project/&amp;lt;repo&amp;gt;&amp;quot;&lt;/code&gt;. It suggests one search per distinctive term (exception class, failing class or method, error text), notes that &lt;code&gt;--search&lt;/code&gt; matches titles and descriptions but not comments, and that &lt;code&gt;glab&lt;/code&gt; finds nothing for projects still on the Drupal.org issue queue. Step 1 of the happy path in &lt;code&gt;references/contribution.md&lt;/code&gt; becomes &amp;quot;Search, then find or create the work item&amp;quot;, and SKILL.md's cross-cutting gotchas gain a line that web search does not reliably index GitLab work items.&lt;/p&gt;
-&lt;p&gt;The evals are extended to match: static checks S47 and S48 assert the new text exists, and a behavioral case B10 with rubric &lt;code&gt;drupal_gitlab_b10&lt;/code&gt; checks that an agent given a Canvas Translate stack trace uses &lt;code&gt;--search&lt;/code&gt; against &lt;code&gt;project/canvas&lt;/code&gt; rather than only &lt;code&gt;canvas_translate&lt;/code&gt;. The evals README and its case list are updated.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 11, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 21, 2026 (10 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3589038: Teach agents Drupal's special issue title prefixes ([meta], [PP-n], [Plan] etc.)</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589038.md</link>
-      <guid isPermaLink="false">project/ai_best_practices#3589038</guid>
-      <pubDate>Mon, 21 Dec 2026 07:28:00 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 11 files, +168/−9 · yml +81 · md +55/−9 · json +32&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/commit/9624d3b2696b5a120553ec554f9eb1a8d9bd548e"&gt;9624d3b&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/work_items/3589038"&gt;#3589038&lt;/a&gt; · 1 contributor · 5 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The AI Best Practices skills now teach AI agents Drupal's special issue title prefixes such as &lt;code&gt;[meta]&lt;/code&gt;, &lt;code&gt;[PP-1]&lt;/code&gt;, &lt;code&gt;[Plan]&lt;/code&gt; and &lt;code&gt;[ignore]&lt;/code&gt;. The skills also tell agents which fields must change with each prefix. For example, a &lt;code&gt;[PP-1]&lt;/code&gt; issue must be set to Postponed and must link its blocker. Agents are also told not to invent prefixes like &lt;code&gt;[Discuss]&lt;/code&gt;.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;drupal-community-norms/SKILL.md&lt;/code&gt; gets a new &amp;quot;Special issue titles&amp;quot; section. It links the Drupal.org docs page and has a table of the documented prefixes: &lt;code&gt;[meta]&lt;/code&gt;, &lt;code&gt;[PP-n]&lt;/code&gt;, &lt;code&gt;[Plan]&lt;/code&gt;, &lt;code&gt;[policy, no patch]&lt;/code&gt;, &lt;code&gt;[backport]&lt;/code&gt;, &lt;code&gt;[regression]&lt;/code&gt;, &lt;code&gt;[random test failure]&lt;/code&gt;, &lt;code&gt;[already committed]&lt;/code&gt; and &lt;code&gt;[ignore]&lt;/code&gt;. Each row lists the extra field changes it needs. The section also says to lower &lt;code&gt;n&lt;/code&gt; as blockers land and to drop the prefix at zero.&lt;/p&gt;
-&lt;p&gt;The platform skills hold the field mapping. &lt;code&gt;drupal-drupalorg-issues/references/contributing.md&lt;/code&gt; says Postponed is a Status value and Plan is a Category value. It also says to list &lt;code&gt;[PP-n]&lt;/code&gt; blockers under Remaining tasks. &lt;code&gt;drupal-gitlab/references/issues.md&lt;/code&gt; maps &lt;code&gt;[PP-n]&lt;/code&gt; to the &lt;code&gt;state::postponed&lt;/code&gt; label plus &lt;code&gt;/do:blocked_by&lt;/code&gt;, &lt;code&gt;[Plan]&lt;/code&gt; and &lt;code&gt;[policy, no patch]&lt;/code&gt; to &lt;code&gt;category::plan&lt;/code&gt;, and &lt;code&gt;[meta]&lt;/code&gt; to &lt;code&gt;/do:relate&lt;/code&gt;. It tells agents to check &lt;code&gt;glab label list&lt;/code&gt; for the project's label names first.&lt;/p&gt;
-&lt;p&gt;The commit adds behavioral evals B05 (&lt;code&gt;[PP-1]&lt;/code&gt;, Postponed, blocker linked), B06 (&lt;code&gt;[Plan]&lt;/code&gt; with the Plan category, no invented prefix) and B07 (&lt;code&gt;[ignore]&lt;/code&gt; for test issues). It adds static checks S20 to S22 for community-norms, S27 for drupalorg-issues and S46 for gitlab, plus matching rubrics and README updates.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 21, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 21, 2026&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3589026: Add a drupal-drupalorg-issues skill for projects on the Drupal.org issue queue, like core</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589026.md</link>
-      <guid isPermaLink="false">project/ai_best_practices#3589026</guid>
-      <category>Module maintainers</category>
-      <pubDate>Mon, 21 Dec 2026 03:32:14 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal unknown (0)&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +70/−8 · md +34/−6 · json +28 · yml +8/−2&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/commit/0d20e6634a4e8a0ac9ee353f6ffceb7c984f04ad"&gt;0d20e66&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_best_practices/-/work_items/3589026"&gt;#3589026&lt;/a&gt; · 1 contributor · 5 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The AI Best Practices project gains a &lt;code&gt;drupal-drupalorg-issues&lt;/code&gt; skill for agents working on projects whose issues are still on the Drupal.org queue, Drupal core included. It tells the agent to check where a project's issues live first. It also covers filing an issue, using the issue fork and merge request on git.drupalcode.org, and testing with GitLab CI. The issue describes agents that treated these projects as patch-based, searched with &lt;code&gt;glab&lt;/code&gt;, or wrote Markdown summaries. The skill is meant to stop those mistakes. The last commit adds guidance to use the project's own issue template and to include core's AI disclosure heading when AI drafted the summary.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;drupal-drupalorg-issues&lt;/code&gt; skill with &lt;code&gt;SKILL.md&lt;/code&gt;, &lt;code&gt;references/contributing.md&lt;/code&gt; and &lt;code&gt;references/testing.md&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The skill is split out of an earlier proposal (&lt;a href="https://www.drupal.org/node/3588947"&gt;#3588947&lt;/a&gt;, !58) and rewritten around the issue tracker alone. It is named for the issue queue only because that queue is being retired in favour of GitLab work items, at which point the skill can be deleted. &lt;code&gt;SKILL.md&lt;/code&gt; acts as a router: step 0 asks where the project's issues live, and it warns that open merge requests don't prove a project has left the Drupal.org queue. &lt;code&gt;references/contributing.md&lt;/code&gt; covers the end-to-end flow. The human clicks &lt;strong&gt;Create issue fork&lt;/strong&gt; and &lt;strong&gt;Get push access&lt;/strong&gt;. The agent pushes to the fork's branch and opens the merge request via &lt;code&gt;drupal-gitlab&lt;/code&gt;. Patches are described as the older workflow. &lt;code&gt;references/testing.md&lt;/code&gt; replaces &lt;code&gt;testbot.md&lt;/code&gt;, because DrupalCI and patch testing were turned off on July 1, 2024 and CI only tests merge requests. &lt;code&gt;references/project-pages.md&lt;/code&gt; was dropped.&lt;/p&gt;
-&lt;p&gt;The commit in this record is a late addition. It adds a section on reading the project's issue template rather than writing it from memory. The form at &lt;code&gt;node/add/project-issue/&amp;lt;project&amp;gt;&lt;/code&gt; needs a login, so the fallback is to ask the user to paste the template or read a recent issue in that queue. The core template in &lt;code&gt;contributing.md&lt;/code&gt; now has Steps to reproduce as an &lt;code&gt;&amp;lt;h4&amp;gt;&lt;/code&gt; under Problem/Motivation, and adds Introduced terminology and Release notes snippet. It also has an &lt;code&gt;&amp;lt;h3 id=&amp;quot;ai-disclosure&amp;quot;&amp;gt;&lt;/code&gt; heading, uncommented when AI was used, placed before Problem/Motivation. New static checks S23 to S26 enforce this, and the behavioral case B02 and its rubric now require &lt;code&gt;ai-disclosure&lt;/code&gt; in the drafted summary.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 8, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 21, 2026 (12 days later)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;

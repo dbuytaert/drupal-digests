@@ -1,8 +1,16 @@
-**TL;DR:** [1998 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2003 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
+
+### Drupal AI
+
+_744 summaries · 30 new this week_
+
+- [#3586647: select() leaves the request entity applied and the List tool clears hints it...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586647.md)
+- [#3586689: [Accessibility] Subcontext count badge fails contrast in dark mode (4.2:1)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586689.md)
+- [#3586688: [Accessibility] Context item parent link relies on colour alone (WCAG 1.4.1)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586688.md)
 
 ### Drupal Canvas
 
@@ -11,14 +19,6 @@ _400 summaries · 3 new this week_
 - [#3592247: Canvas AI: Improve prompt caching of the Canvas page agent](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592247.md)
 - [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
 - [#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md)
-
-### Drupal AI
-
-_739 summaries · 28 new this week_
-
-- [#3586720: Check the workflow transition permissions of a schedule from the new moderation...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586720.md)
-- [#3586782: Keep the Never include of the running agent when the tool input has a different...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586782.md)
-- [#3586691: Context item form: "Context Scope" renders after the vertical tabs and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586691.md)
 
 ### Drupal Core
 
