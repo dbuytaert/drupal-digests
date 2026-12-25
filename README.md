@@ -1,4 +1,4 @@
-**TL;DR:** [2003 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2006 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_744 summaries · 30 new this week_
+_747 summaries · 31 new this week_
 
-- [#3586647: select() leaves the request entity applied and the List tool clears hints it...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586647.md)
-- [#3586689: [Accessibility] Subcontext count badge fails contrast in dark mode (4.2:1)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586689.md)
-- [#3586688: [Accessibility] Context item parent link relies on colour alone (WCAG 1.4.1)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586688.md)
+- [#3586463: Remove temporary automator context plugin ID-tag and widget-only bridges](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586463.md)
+- [#3586673: Provide supported kernel test helpers for modules that integrate with CCC](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586673.md)
+- [#3586801: Apply term view access to the Context Tags and Taxonomy Terms names on the item...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586801.md)
 
 ### Drupal Canvas
 
