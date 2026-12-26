@@ -1,4 +1,4 @@
-**TL;DR:** [2007 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2011 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_748 summaries · 32 new this week_
+_752 summaries · 36 new this week_
 
-- [#3601432: Drush 15 removes the `drush` entrypoint: fresh Drupal builds fail at site...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601432.md)
-- [#3586463: Remove temporary automator context plugin ID-tag and widget-only bridges](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586463.md)
-- [#3586673: Provide supported kernel test helpers for modules that integrate with CCC](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586673.md)
+- [#3586607: "Show this overview page" changes the page on input (WCAG 3.2.2): tell users...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586607.md)
+- [#3601433: --yolo still stops to ask: macOS without Docker, Docker Desktop's Enter prompt,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601433.md)
+- [#3586592: Add show more on consumer config page when there's more than x number of...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586592.md)
 
 ### Drupal Canvas
 
