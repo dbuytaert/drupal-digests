@@ -6,7 +6,7 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_752 summaries · 36 new this week_
+_752 summaries · 35 new this week_
 
 - [#3586607: "Show this overview page" changes the page on input (WCAG 3.2.2): tell users...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586607.md)
 - [#3601433: --yolo still stops to ask: macOS without Docker, Docker Desktop's Enter prompt,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601433.md)
