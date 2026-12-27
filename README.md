@@ -1,4 +1,4 @@
-**TL;DR:** [2011 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2013 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_752 summaries · 35 new this week_
+_754 summaries · 37 new this week_
 
+- [#3586763: Use the language URL prefix only when the site detects the language from the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586763.md)
+- [#3586800: Saving a consumer's context settings removes Always include, Never include and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586800.md)
 - [#3586607: "Show this overview page" changes the page on input (WCAG 3.2.2): tell users...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586607.md)
-- [#3601433: --yolo still stops to ask: macOS without Docker, Docker Desktop's Enter prompt,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/one-line-installer/3601433.md)
-- [#3586592: Add show more on consumer config page when there's more than x number of...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586592.md)
 
 ### Drupal Canvas
 
