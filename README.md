@@ -1,4 +1,4 @@
-**TL;DR:** [2016 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2017 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_757 summaries · 39 new this week_
+_758 summaries · 37 new this week_
 
+- [#3586663: [Accessibility] Extensions page tables break words at narrow widths, and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586663.md)
 - [#3586269: Add Drupal 12 support, and test CCC on Drupal 10, 11 and 12 in CI](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586269.md)
 - [#3586763: Use the language URL prefix only when the site detects the language from the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586763.md)
-- [#3586698: Cached scope labels ignore a custom plugin's getSelectedValueLabels() override](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586698.md)
 
 ### Drupal Canvas
 
