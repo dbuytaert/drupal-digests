@@ -5,6 +5,41 @@
     <description>Stay informed about developments in Drupal AI.</description>
     <link>https://www.drupal.org/artificial-intelligence</link>
     <item>
+      <title>#3586799: Limit the max_tokens tool input in Get Relevant and Load, and the number of IDs in Load</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586799.md</link>
+      <guid isPermaLink="false">project/ai_context#3586799</guid>
+      <category>Site owners</category>
+      <pubDate>Tue, 29 Dec 2026 22:56:01 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Major bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 11 files, +518/−16 · php +492/−11 · md +26/−5&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/4497871897029fb3a10559bdf0d2231f1eb90c26"&gt;4497871&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586799"&gt;#3586799&lt;/a&gt; · 1 contributor · 17 comments&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The Get Relevant and Load AI Context tools no longer let a single call ask for an unlimited token budget or an unlimited number of items. Before, a model (or a prompt injection) could request a huge &lt;code&gt;max_tokens&lt;/code&gt; or send IDs for every published item. That could keep a PHP worker busy until the time limit and cause 502 or 504 errors for other users. Now a &lt;code&gt;max_tokens&lt;/code&gt; value above 32,000 is ignored when it is also above the configured budget, and Load uses at most 20 item IDs per call. Sites with a configured budget above 32,000 keep it. The 1.0.0 workaround of restricting these tools to trusted roles is no longer needed after this fix (planned for 1.0.1).&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects site owners.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Security:&lt;/strong&gt; Closes a denial-of-service path: one Get Relevant or Load call with a huge &lt;code&gt;max_tokens&lt;/code&gt; or many IDs could keep a PHP worker busy until &lt;code&gt;max_execution_time&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;GetRelevantAiContextItems::execute()&lt;/code&gt; builds the selection as before. If the requested &lt;code&gt;max_tokens&lt;/code&gt; is above the new &lt;code&gt;@internal&lt;/code&gt; constant &lt;code&gt;AiContextTokenBudget::DEFAULT_CEILING&lt;/code&gt; (32000), it resolves the selection again without &lt;code&gt;max_tokens&lt;/code&gt; (consumer budget, then site budget). It keeps the requested selection only if its budget is not above that configured one. The check is in the tool rather than in &lt;code&gt;AiContextSelectionParams::fromArray()&lt;/code&gt;, so the public API of &lt;code&gt;fromArray()&lt;/code&gt; and &lt;code&gt;fromParameters()&lt;/code&gt; is unchanged. Values below 100 are still ignored as before.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;AiContextLoadItemsFunctionCallBase::resolveMaxTokens()&lt;/code&gt; now computes the site budget first. It uses the requested value only if it is above 0 and not above &lt;code&gt;max(32000, siteBudget)&lt;/code&gt;. Otherwise it uses the site budget. Load has no consumer.&lt;/p&gt;
+&lt;p&gt;In &lt;code&gt;execute()&lt;/code&gt;, after ID validation, the ID list is cut to the first &lt;code&gt;AiContextToolInputLimits::MAX_CONTEXT_ITEM_IDS&lt;/code&gt; (20), in call order, and a warning is logged with the valid ID count and the limit. No error is returned. Invalid and duplicate IDs do not count. Unpublished or non-viewable IDs do count, and subcontext children do not. The limit is in the base class, so it also covers the deprecated alias &lt;code&gt;ai_context:load_ai_context_item_by_id&lt;/code&gt;. The tool &lt;code&gt;max_tokens&lt;/code&gt; and &lt;code&gt;context_item_ids&lt;/code&gt; descriptions now state the limits, so the model sees them. &lt;code&gt;docs/developers/function_calls.md&lt;/code&gt; and the known-issues docs are updated, and a new kernel test, &lt;code&gt;AiContextToolInputLimitsTest&lt;/code&gt;, covers the budgets and ID limits.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: December 4, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 29, 2026 (25 days later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3589051: Evals: grade scope on must_contain_any checks, and pin ai_eval 1.1.0-beta4</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589051.md</link>
       <guid isPermaLink="false">project/ai_best_practices#3589051</guid>
@@ -837,44 +872,6 @@ final class MyIntegrationTest extends KernelTestBase {
 &lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
 &lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
 &lt;li&gt;kati.vera (Mearra)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3586807: On the preview of a new node, context selection loads the node with a NULL ID and fails</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586807.md</link>
-      <guid isPermaLink="false">project/ai_context#3586807</guid>
-      <pubDate>Fri, 25 Dec 2026 02:34:39 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal AI&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +83/−7 · php +83/−7&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/commit/fc0fd853be116709695bf5b05fb441bd5f5ef05f"&gt;fc0fd85&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/ai_context/-/work_items/3586807"&gt;#3586807&lt;/a&gt; · 1 contributor · 14 comments&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;On the preview page of a new, unsaved node, AI Context could fail to select any context. With PHP assertions on, the agent got no AI Context at all and the log showed &amp;quot;Failed to append context&amp;quot;. With assertions off, &lt;code&gt;array_flip()&lt;/code&gt; warnings were logged. Selection now works on the preview route, and terms selected on the unsaved node still match.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;On &lt;code&gt;/node/preview/{node_preview}/{view_mode_id}&lt;/code&gt; the route holds an unsaved node. &lt;code&gt;AiContextRequestInfoResolver::getEntity()&lt;/code&gt; therefore returned &lt;code&gt;['entity_type' =&amp;gt; 'node', 'entity_id' =&amp;gt; NULL]&lt;/code&gt;. &lt;code&gt;AiContextSelector::addRequestEntityItemCacheability()&lt;/code&gt; and &lt;code&gt;AiContextEntityItemCacheContext::getCacheableMetadata()&lt;/code&gt; then called &lt;code&gt;load(NULL)&lt;/code&gt;. That throws an &lt;code&gt;AssertionError&lt;/code&gt; with assertions on, and both callers catch only &lt;code&gt;\Exception&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The fix adds an &lt;code&gt;entity_id === NULL&lt;/code&gt; check before the load in those two places, and also in &lt;code&gt;AiContextSelector::loadEntityItemCandidateIds()&lt;/code&gt;, which now returns an empty list because no context item can reference an unsaved entity. The resolver still returns the route node, so the Entity Types and Taxonomy Terms scopes keep matching on it. Returning &lt;code&gt;NULL&lt;/code&gt; from &lt;code&gt;getEntity()&lt;/code&gt; was not chosen, because it would stop term matching on the preview and let token values win over the route node. The &lt;code&gt;getEntity()&lt;/code&gt; docblock now types &lt;code&gt;entity_id&lt;/code&gt; as &lt;code&gt;int|string|null&lt;/code&gt; and says the ID is &lt;code&gt;NULL&lt;/code&gt; for an unsaved entity. Kernel tests cover the cache context, the selector, and term matching on an unsaved node.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: December 4, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 25, 2026 (20 days later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;kristen pol (Itty Bitty Byte)&lt;/li&gt;
-&lt;li&gt;zorz (Point Blank)&lt;/li&gt;
-&lt;li&gt;sapatevaibhav (QED42)&lt;/li&gt;
-&lt;li&gt;meghasharma (QED42)&lt;/li&gt;
-&lt;li&gt;pravesh_poonia (OpenSense Labs)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;

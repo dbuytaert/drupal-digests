@@ -1,16 +1,24 @@
-**TL;DR:** [2024 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2027 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
+### Drupal AI
+
+_762 summaries · 41 new this week_
+
+- [#3586799: Limit the max_tokens tool input in Get Relevant and Load, and the number of IDs...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586799.md)
+- [#3589051: Evals: grade scope on must_contain_any checks, and pin ai_eval 1.1.0-beta4](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589051.md)
+- [#3586704: Apply view access to the labels, term names and draft translations on the Diff...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586704.md)
+
 ### Drupal Core
 
-_712 summaries · 2 new this week_
+_714 summaries · 4 new this week_
 
+- [#3616265: BreakLockLink, FieldUiTable and ComponentElement should use static callbacks](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3616265.md)
+- [#3621529: Convert LazyContextRepository to use a service locator](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3621529.md)
 - [#3636218: Remove ping attributes in Xss::filter()](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3636218.md)
-- [#3626221: Improve performance by only instantiating enabled fields when creating a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3626221.md)
-- [#3119290: Views string filtering is capped to 128 characters limit](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3119290.md)
 
 ### Drupal Canvas
 
@@ -19,14 +27,6 @@ _403 summaries · 5 new this week_
 - [#3592355: Canvas AI: Reply without calling the agent when the page agent Tool is used...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592355.md)
 - [#3551615: AI should be able to create slots for components](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3551615.md)
 - [#3592503: Harden Canvas: Symmetric translation of a Canvas component tree field only...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592503.md)
-
-### Drupal AI
-
-_761 summaries · 40 new this week_
-
-- [#3589051: Evals: grade scope on must_contain_any checks, and pin ai_eval 1.1.0-beta4](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589051.md)
-- [#3586704: Apply view access to the labels, term names and draft translations on the Diff...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586704.md)
-- [#3586842: Context without its conditional child items stays cached after a failed AI...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586842.md)
 
 ### Drupal CMS
 

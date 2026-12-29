@@ -5,6 +5,100 @@
     <description>Stay informed about developments in Drupal Core.</description>
     <link>https://www.drupal.org/project/drupal</link>
     <item>
+      <title>#3616265: BreakLockLink, FieldUiTable and ComponentElement should use static callbacks</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3616265.md</link>
+      <guid isPermaLink="false">node/3616265</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 29 Dec 2026 16:57:21 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +19/−18 · php +19/−18&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/e5b6f54eb36950b86a027abf2843a6e8c10908c8"&gt;e5b6f54&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3616265"&gt;#3616265&lt;/a&gt; · 5 contributors · 18 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 6&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 5 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Three core render element plugins (&lt;code&gt;BreakLockLink&lt;/code&gt;, &lt;code&gt;FieldUiTable&lt;/code&gt; and &lt;code&gt;ComponentElement&lt;/code&gt;) now register their &lt;code&gt;#pre_render&lt;/code&gt; callbacks as static &lt;code&gt;[static::class, 'method']&lt;/code&gt; callables instead of &lt;code&gt;[$this, 'method']&lt;/code&gt;. Element info is cached and loaded on every request that renders something, including dynamic page cache hits. With object callbacks, each load had to load these classes and unserialize plugin instances. The reporter says the measurable gain is small (6 classes out of about 1050), but the work was pointless and is now avoided.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;ComponentElement::preRenderComponent()&lt;/code&gt; and &lt;code&gt;BreakLockLink::preRenderLock()&lt;/code&gt; are now static; &lt;code&gt;ComponentElement::generateComponentTemplate()&lt;/code&gt; and &lt;code&gt;mergeElementAttributesToPropAttributes()&lt;/code&gt; changed from private instance to protected static.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;getInfo()&lt;/code&gt; in &lt;code&gt;BreakLockLink&lt;/code&gt;, &lt;code&gt;FieldUiTable&lt;/code&gt; and &lt;code&gt;ComponentElement&lt;/code&gt; now returns &lt;code&gt;[static::class, ...]&lt;/code&gt; callbacks, so the cached element info no longer holds plugin objects.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;BreakLockLink::preRenderLock()&lt;/code&gt; became static and no longer uses injected services. It fetches &lt;code&gt;date.formatter&lt;/code&gt;, the entity type manager and &lt;code&gt;renderer&lt;/code&gt; through &lt;code&gt;\Drupal::service()&lt;/code&gt; / &lt;code&gt;\Drupal::entityTypeManager()&lt;/code&gt;, and builds the message with &lt;code&gt;new TranslatableMarkup()&lt;/code&gt; instead of &lt;code&gt;$this-&amp;gt;t()&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;ComponentElement&lt;/code&gt; drops &lt;code&gt;DoTrustedCallbackTrait&lt;/code&gt; in favour of &lt;code&gt;StaticTrustedCallbackHelper::callback()&lt;/code&gt;. &lt;code&gt;preRenderComponent()&lt;/code&gt; is now &lt;code&gt;public static&lt;/code&gt;. &lt;code&gt;generateComponentTemplate()&lt;/code&gt; and &lt;code&gt;mergeElementAttributesToPropAttributes()&lt;/code&gt; went from &lt;code&gt;private&lt;/code&gt; to &lt;code&gt;protected static&lt;/code&gt;. &lt;code&gt;FieldUiTable::getInfo()&lt;/code&gt; only changes the two callbacks it prepends (&lt;code&gt;tablePreRender&lt;/code&gt;, &lt;code&gt;preRenderRegionRows&lt;/code&gt;) to &lt;code&gt;[static::class, ...]&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The committer noted that element plugins are not covered by the BC policy, and that a search found no contrib code calling &lt;code&gt;-&amp;gt;preRenderComponent&lt;/code&gt;, &lt;code&gt;-&amp;gt;generateComponentTemplate&lt;/code&gt; or &lt;code&gt;-&amp;gt;preRenderLock&lt;/code&gt;. The change landed on &lt;code&gt;main&lt;/code&gt; for 12.1.0.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;Code that calls these methods on an instance, or overrides them as non-static methods in a subclass, must be updated:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;// Before
+$element = $plugin-&amp;gt;preRenderComponent($element);
+// After
+$element = ComponentElement::preRenderComponent($element);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The same applies to &lt;code&gt;BreakLockLink::preRenderLock()&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: August 12, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 29, 2026 (4 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
+      <title>#3621529: Convert LazyContextRepository to use a service locator</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3621529.md</link>
+      <guid isPermaLink="false">node/3621529</guid>
+      <category>Module maintainers</category>
+      <pubDate>Tue, 29 Dec 2026 16:45:36 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +93/−37 · php +92/−34 · yml +1/−3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/756caf6280455815140bae130027e487201ca112"&gt;756caf6&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3621529"&gt;#3621529&lt;/a&gt; · 6 contributors · 19 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 8&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 6 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The core &lt;code&gt;context.repository&lt;/code&gt; service no longer receives the whole service container. It now gets a service locator limited to services tagged &lt;code&gt;context_provider&lt;/code&gt;. Behavior is unchanged for sites using the service normally. Modules that construct &lt;code&gt;LazyContextRepository&lt;/code&gt; themselves keep working for now but trigger a deprecation notice.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;LazyContextRepository::__construct()&lt;/code&gt; now takes a service locator of &lt;code&gt;context_provider&lt;/code&gt; services as its first argument; the second argument is optional.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Deprecation:&lt;/strong&gt; Passing the service container and a list of service IDs to &lt;code&gt;LazyContextRepository::__construct()&lt;/code&gt; is deprecated in drupal:12.1.0 and removed in drupal:13.0.0.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;context.repository&lt;/code&gt; in &lt;code&gt;core.services.yml&lt;/code&gt; drops the &lt;code&gt;service_container&lt;/code&gt; argument and the &lt;code&gt;service_id_collector&lt;/code&gt; tag, and is now &lt;code&gt;autowire: true&lt;/code&gt;. The constructor takes &lt;code&gt;#[AutowireLocator('context_provider')] ServiceCollectionInterface|ContainerInterface $contextProviders&lt;/code&gt; plus an optional &lt;code&gt;?array $contextProviderServiceIDs = NULL&lt;/code&gt;. &lt;code&gt;getRuntimeContexts()&lt;/code&gt; fetches providers with &lt;code&gt;$this-&amp;gt;contextProviders-&amp;gt;get($service_id)&lt;/code&gt;, so only the requested providers are instantiated. &lt;code&gt;getAvailableContexts()&lt;/code&gt; iterates the locator directly (keyed by service ID). A discussion about &lt;code&gt;#[AutowireIterator]&lt;/code&gt; ended with the conclusion that iterators do not support individual &lt;code&gt;get()&lt;/code&gt;, which &lt;code&gt;getRuntimeContexts()&lt;/code&gt; needs, so a locator is used.&lt;/p&gt;
+&lt;p&gt;Backwards compatibility layer: if a &lt;code&gt;ContainerInterface&lt;/code&gt; is passed, the constructor triggers an &lt;code&gt;E_USER_DEPRECATED&lt;/code&gt; pointing to change record &lt;a href="https://www.drupal.org/node/3642971"&gt;#3642971&lt;/a&gt;. &lt;code&gt;getAvailableContexts()&lt;/code&gt; then builds the provider list from the passed service IDs. Runtime lookups through the legacy container are not limited to those IDs. The BC layer was added because contrib modules (mercury_editor at runtime, rules and entity_content_visibility in tests) use the old signature.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;If you instantiate &lt;code&gt;LazyContextRepository&lt;/code&gt; directly, for example in tests, pass a service locator keyed by service ID instead of the container:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;// Before (deprecated):
+new LazyContextRepository($container, ['test_provider']);
+
+// After:
+new LazyContextRepository(new ServiceLocator(['test_provider' =&amp;gt; fn() =&amp;gt; $context_provider]));
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;If you decorate or redefine &lt;code&gt;context.repository&lt;/code&gt; in a service definition, use &lt;code&gt;autowire: true&lt;/code&gt; or pass a locator of &lt;code&gt;context_provider&lt;/code&gt; tagged services instead of &lt;code&gt;@service_container&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: September 7, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 29, 2026 (3 months later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3636218: Remove ping attributes in Xss::filter()</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3636218.md</link>
       <guid isPermaLink="false">node/3636218</guid>
@@ -842,98 +936,6 @@ class MyKernelTest extends KernelTestBase {}
 &lt;li&gt;catch (Tag1 Consulting)&lt;/li&gt;
 &lt;li&gt;smustgrave (Mobomo)&lt;/li&gt;
 &lt;li&gt;alexpott (Acro Commerce)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3585079: Convert remaining system module routes to use attributes</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3585079.md</link>
-      <guid isPermaLink="false">node/3585079</guid>
-      <pubDate>Wed, 02 Dec 2026 12:17:23 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 11.5.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 5 files, +58/−49 · php +58 · yml +0/−49&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/e794b7e4239961b78dc793528218e4127262bb94"&gt;e794b7e&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3585079"&gt;#3585079&lt;/a&gt; · 8 contributors · 26 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 8&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 8 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Four more system module routes (timezone lookup, batch page, entity autocomplete, CSRF session token) are now defined with PHP route attributes on their controller methods instead of in &lt;code&gt;system.routing.yml&lt;/code&gt;. Route names, paths, and behaviour stay the same, so sites and contrib code need no changes. The &lt;code&gt;CronController&lt;/code&gt; and &lt;code&gt;FileDownloadController&lt;/code&gt; routes remain in YAML for now.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;The &lt;code&gt;#[Route]&lt;/code&gt; attribute is &lt;code&gt;Drupal\Core\Routing\Attribute\Route&lt;/code&gt;. It is applied to &lt;code&gt;TimezoneController::getTimezone()&lt;/code&gt; (&lt;code&gt;system.timezone&lt;/code&gt;), &lt;code&gt;BatchController::batchPage()&lt;/code&gt; (two repeated attributes for &lt;code&gt;system.batch_page.html&lt;/code&gt; and &lt;code&gt;system.batch_page.json&lt;/code&gt;, with &lt;code&gt;_title_callback&lt;/code&gt; on the HTML one), &lt;code&gt;EntityAutocompleteController::handleAutocomplete()&lt;/code&gt; (&lt;code&gt;system.entity_autocomplete&lt;/code&gt;) and &lt;code&gt;CsrfTokenController::csrfToken()&lt;/code&gt; (&lt;code&gt;system.csrftoken&lt;/code&gt;). The matching entries are removed from &lt;code&gt;system.routing.yml&lt;/code&gt;. Requirements, defaults and options such as &lt;code&gt;_admin_route&lt;/code&gt; were copied across unchanged.&lt;/p&gt;
-&lt;p&gt;The original plan to move &lt;code&gt;CronController&lt;/code&gt; and &lt;code&gt;FileDownloadController&lt;/code&gt; into the &lt;code&gt;Drupal\system\Controller&lt;/code&gt; namespace, with deprecation stubs, was dropped. Attribute discovery only scans &lt;code&gt;src/Controller&lt;/code&gt; and &lt;code&gt;src/Form&lt;/code&gt;, so their routes stay in YAML until &lt;a href="https://www.drupal.org/node/3615109"&gt;#3615109&lt;/a&gt; (moving routes and controllers out of system module) is resolved. As a result the planned change record became obsolete and was deleted. Form routes are tracked separately in &lt;a href="https://www.drupal.org/node/3608572"&gt;#3608572&lt;/a&gt;.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: April 15, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 2, 2026 (7 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;mstrelan&lt;/li&gt;
-&lt;li&gt;smustgrave (Mobomo)&lt;/li&gt;
-&lt;li&gt;godotislate&lt;/li&gt;
-&lt;li&gt;dcam&lt;/li&gt;
-&lt;li&gt;quietone (PreviousNext)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3622641: Update CKE build script to allow a private path</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3622641.md</link>
-      <guid isPermaLink="false">node/3622641</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 02 Dec 2026 12:11:22 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Critical task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 11.5.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 6 files, +106/−72 · js +56/−22 · yml +50/−50&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/f57c473dd46cb3a3d0134c5f4a3960f336f0ac19"&gt;f57c473&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3622641"&gt;#3622641&lt;/a&gt; · 7 contributors · 33 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 7&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 7 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;CKEditor 5 LTS releases are closed source and not published to npm, so updating core to them requires building from a private clone. The core JavaScript vendor update script now accepts a path to such a local build, so anyone can update the bundled CKEditor 5 files without custom patching. The &lt;code&gt;remote&lt;/code&gt; URL for the CKEditor 5 libraries in &lt;code&gt;core.libraries.yml&lt;/code&gt; now points to the &lt;code&gt;drupal-ckeditor/ckeditor5&lt;/code&gt; repository. Site runtime behavior is unchanged.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;CKEDITOR_PACKAGES_PATH&lt;/code&gt; environment variable read by &lt;code&gt;core/scripts/js/vendor-update.js&lt;/code&gt; to point at locally built CKEditor 5 packages.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;core/scripts/js/vendor-update.js&lt;/code&gt; now reads &lt;code&gt;process.env.CKEDITOR_PACKAGES_PATH&lt;/code&gt; (resolved with &lt;code&gt;path.resolve&lt;/code&gt;) and passes it to &lt;code&gt;ckeditor5Files()&lt;/code&gt; instead of the &lt;code&gt;node_modules&lt;/code&gt; folder; it falls back to &lt;code&gt;node_modules&lt;/code&gt; when unset. The package source is now resolved with &lt;code&gt;path.resolve(packageFolder, pack)&lt;/code&gt;, so absolute package paths work for both reading &lt;code&gt;package.json&lt;/code&gt; and copying files. This also means the library version update in &lt;code&gt;core.libraries.yml&lt;/code&gt; is applied to the CKEditor packages from the built source.&lt;/p&gt;
-&lt;p&gt;In the CKEditor asset builder, the glob now matches &lt;code&gt;ckeditor5*&lt;/code&gt; as well as &lt;code&gt;@ckeditor/ckeditor5*&lt;/code&gt;, because source-built packages are not in the &lt;code&gt;@ckeditor&lt;/code&gt; scope. The plugin name is derived with &lt;code&gt;/^(@ckeditor\/)?ckeditor5-/&lt;/code&gt;, and &lt;code&gt;pack&lt;/code&gt; is set to the absolute package directory. The script docblock documents the build steps (&lt;code&gt;pnpm install&lt;/code&gt;, &lt;code&gt;pnpm run release:prepare-packages --compile-only --ci&lt;/code&gt;) and the CKEditor remote in &lt;code&gt;core.libraries.yml&lt;/code&gt; changed to &lt;code&gt;https://github.com/drupal-ckeditor/ckeditor5&lt;/code&gt;. Committed to 11.x and 11.5.x.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;To build from a private CKEditor 5 checkout, build it, then run from Drupal's &lt;code&gt;core&lt;/code&gt; directory:&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;CKEDITOR_PACKAGES_PATH={path to ckeditor5 repo}/release/npm yarn run vendor-update
-CKEDITOR_PACKAGES_PATH={path to ckeditor5 repo}/release/npm yarn run build:ckeditor5
-yarn run build:ckeditor5-types
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 12, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 2, 2026 (2 months and 2 commits later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;xjm (xjm)&lt;/li&gt;
-&lt;li&gt;larowlan (PreviousNext)&lt;/li&gt;
-&lt;li&gt;godotislate&lt;/li&gt;
-&lt;li&gt;longwave (Full Fat Things)&lt;/li&gt;
-&lt;li&gt;catch (Tag1 Consulting)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
