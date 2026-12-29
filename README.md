@@ -1,32 +1,32 @@
-**TL;DR:** [2019 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2024 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal AI
+### Drupal Core
 
-_759 summaries · 38 new this week_
+_712 summaries · 2 new this week_
 
-- [#3586842: Context without its conditional child items stays cached after a failed AI...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586842.md)
-- [#3586663: [Accessibility] Extensions page tables break words at narrow widths, and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586663.md)
-- [#3586269: Add Drupal 12 support, and test CCC on Drupal 10, 11 and 12 in CI](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586269.md)
+- [#3636218: Remove ping attributes in Xss::filter()](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3636218.md)
+- [#3626221: Improve performance by only instantiating enabled fields when creating a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3626221.md)
+- [#3119290: Views string filtering is capped to 128 characters limit](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3119290.md)
 
 ### Drupal Canvas
 
-_401 summaries · 4 new this week_
+_403 summaries · 5 new this week_
 
+- [#3592355: Canvas AI: Reply without calling the agent when the page agent Tool is used...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592355.md)
+- [#3551615: AI should be able to create slots for components](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3551615.md)
 - [#3592503: Harden Canvas: Symmetric translation of a Canvas component tree field only...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592503.md)
-- [#3592247: Canvas AI: Improve prompt caching of the Canvas page agent](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592247.md)
-- [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
 
-### Drupal Core
+### Drupal AI
 
-_711 summaries · 2 new this week_
+_761 summaries · 40 new this week_
 
-- [#3626221: Improve performance by only instantiating enabled fields when creating a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3626221.md)
-- [#3119290: Views string filtering is capped to 128 characters limit](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3119290.md)
-- [#3644372: Return types for test CreationTraits](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3644372.md)
+- [#3589051: Evals: grade scope on must_contain_any checks, and pin ai_eval 1.1.0-beta4](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589051.md)
+- [#3586704: Apply view access to the labels, term names and draft translations on the Diff...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586704.md)
+- [#3586842: Context without its conditional child items stays cached after a failed AI...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586842.md)
 
 ### Drupal CMS
 
