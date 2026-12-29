@@ -1,4 +1,4 @@
-**TL;DR:** [2017 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2019 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,19 +6,19 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_758 summaries · 37 new this week_
+_759 summaries · 38 new this week_
 
+- [#3586842: Context without its conditional child items stays cached after a failed AI...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586842.md)
 - [#3586663: [Accessibility] Extensions page tables break words at narrow widths, and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586663.md)
 - [#3586269: Add Drupal 12 support, and test CCC on Drupal 10, 11 and 12 in CI](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586269.md)
-- [#3586763: Use the language URL prefix only when the site detects the language from the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586763.md)
 
 ### Drupal Canvas
 
-_400 summaries · 3 new this week_
+_401 summaries · 4 new this week_
 
+- [#3592503: Harden Canvas: Symmetric translation of a Canvas component tree field only...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592503.md)
 - [#3592247: Canvas AI: Improve prompt caching of the Canvas page agent](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592247.md)
 - [#3592309: Workspaces MR 22: list pending changes whose only changed translation is not...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592309.md)
-- [#3592534: Canvas AI: Keep the current layout in memory instead of the private tempstore](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592534.md)
 
 ### Drupal Core
 
@@ -30,7 +30,7 @@ _711 summaries · 2 new this week_
 
 ### Drupal CMS
 
-_148 summaries · 1 new this week_
+_148 summaries · 0 new this week_
 
 - [#3591556: Starter's Utility page template stores the heading's link as an empty string,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591556.md)
 - [#3591550: Use the standalone AI DeepChat module instead of the deprecated ai_chatbot...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-cms/3591550.md)
