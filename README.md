@@ -1,24 +1,24 @@
-**TL;DR:** [2032 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2055 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal Core
-
-_715 summaries · 4 new this week_
-
-- [#3348020: Add logging to LinkFormatter and LinkWidget when the URL is invalid](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3348020.md)
-- [#3616265: BreakLockLink, FieldUiTable and ComponentElement should use static callbacks](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3616265.md)
-- [#3621529: Convert LazyContextRepository to use a service locator](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3621529.md)
-
 ### Drupal AI
 
-_766 summaries · 39 new this week_
+_788 summaries · 61 new this week_
 
-- [#3589050: Let other projects publish eval results with our tools](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589050.md)
-- [#3586822: Check field access before the Taxonomy Terms scope uses the terms of the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586822.md)
-- [#3586792: Apply the Never include of the running agent in the Load tool, and hard filters...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586792.md)
+- [#3589058: Eval runs refuse to resume after any new commit, even an unrelated one](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589058.md)
+- [#3589055: Publishing evals again leaves old results mixed in with the new ones](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589055.md)
+- [#3586804: Check the workflow transition permissions in the revision revert form](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586804.md)
+
+### Drupal Core
+
+_716 summaries · 5 new this week_
+
+- [#3650007: Update masterminds/html5 to 2.14.0](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3650007.md)
+- [#3348020: Add logging to LinkFormatter and LinkWidget when the URL is invalid](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3348020.md)
+- [#3616265: BreakLockLink, FieldUiTable and ComponentElement should use static callbacks](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3616265.md)
 
 ### Drupal Canvas
 
