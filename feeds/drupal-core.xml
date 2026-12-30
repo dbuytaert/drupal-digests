@@ -5,6 +5,50 @@
     <description>Stay informed about developments in Drupal Core.</description>
     <link>https://www.drupal.org/project/drupal</link>
     <item>
+      <title>#3348020: Add logging to LinkFormatter and LinkWidget when the URL is invalid</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3348020.md</link>
+      <guid isPermaLink="false">node/3348020</guid>
+      <category>Module maintainers</category>
+      <pubDate>Wed, 30 Dec 2026 10:30:03 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Minor task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 5 files, +105/−23 · php +102/−23 · yml +3&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/ddbd3d7f6dd2dee43cf6dc7e90210c263c62c395"&gt;ddbd3d7&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3348020"&gt;#3348020&lt;/a&gt; · 9 contributors · 37 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 13&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 9 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;When a link field holds a malformed URI, the link formatter and link widget already catch the error so the page doesn't crash. Now they also write a warning to the &lt;code&gt;link&lt;/code&gt; log channel: &amp;quot;The link field item contains an invalid URL: @uri&amp;quot;. Site builders can use the log to find bad link data, for example from sloppy migrations. The data would otherwise stay hidden.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Deprecation:&lt;/strong&gt; Calling the &lt;code&gt;LinkFormatter&lt;/code&gt; or &lt;code&gt;LinkWidget&lt;/code&gt; constructors without the &lt;code&gt;$logger&lt;/code&gt; argument is deprecated in drupal:12.1.0 and required in drupal:13.0.0.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;New API:&lt;/strong&gt; New &lt;code&gt;logger.channel.link&lt;/code&gt; service (channel &lt;code&gt;link&lt;/code&gt;) in &lt;code&gt;link.services.yml&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;The two &lt;code&gt;@todo&lt;/code&gt; markers pointing at this issue, left behind by &lt;a href="https://www.drupal.org/node/2745179"&gt;#2745179&lt;/a&gt; and &lt;a href="https://www.drupal.org/node/3340154"&gt;#3340154&lt;/a&gt;, are replaced with real logging. &lt;code&gt;link.services.yml&lt;/code&gt; defines &lt;code&gt;logger.channel.link&lt;/code&gt; with parent &lt;code&gt;logger.channel_base&lt;/code&gt; and argument &lt;code&gt;link&lt;/code&gt;. &lt;code&gt;LinkFormatter::buildUrl()&lt;/code&gt; logs when &lt;code&gt;$item-&amp;gt;getUrl()&lt;/code&gt; throws &lt;code&gt;\InvalidArgumentException&lt;/code&gt;, passing &lt;code&gt;$item-&amp;gt;get('uri')-&amp;gt;getValue()&lt;/code&gt; as &lt;code&gt;@uri&lt;/code&gt;. &lt;code&gt;LinkWidget::formElement()&lt;/code&gt; logs the same message when building the display URI fails. This is the case where a user without the &amp;quot;link to any page&amp;quot; permission edits an item with a bad URI.&lt;/p&gt;
+&lt;p&gt;Both plugins gain a &lt;code&gt;create()&lt;/code&gt; method that fetches &lt;code&gt;logger.channel.link&lt;/code&gt; from the container. &lt;code&gt;LinkFormatter&lt;/code&gt; adds an optional trailing &lt;code&gt;?LoggerInterface $logger = NULL&lt;/code&gt; constructor parameter. &lt;code&gt;LinkWidget&lt;/code&gt; gets a new constructor, also with an optional &lt;code&gt;?LoggerInterface $logger&lt;/code&gt;, and stores it in a &lt;code&gt;$logger&lt;/code&gt; property. If the argument is omitted, each triggers a deprecation (&lt;code&gt;drupal:12.1.0&lt;/code&gt;, required in &lt;code&gt;drupal:13.0.0&lt;/code&gt;, change record https://www.drupal.org/node/3642933) and falls back to &lt;code&gt;\Drupal::logger('link')&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The reviewers wanted to inject the logger lazily with &lt;code&gt;AutowireServiceClosure&lt;/code&gt;, so the logger is only built when an error occurs. Plugins can't use that yet, because it depends on &lt;a href="https://www.drupal.org/node/3554337"&gt;#3554337&lt;/a&gt; and &lt;a href="https://www.drupal.org/node/3544994"&gt;#3544994&lt;/a&gt;, so a plain logger injection was committed.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;If you subclass or instantiate these plugins, pass the logger as the last constructor argument:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;$linkFormatter = new LinkFormatter('', [], $fieldDefinition, [], '', '', [], $pathValidator, $logger);
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;For &lt;code&gt;LinkWidget&lt;/code&gt;, pass it after &lt;code&gt;$third_party_settings&lt;/code&gt;. Subclasses that override &lt;code&gt;create()&lt;/code&gt; should get &lt;code&gt;$container-&amp;gt;get('logger.channel.link')&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: March 14, 2023&lt;/li&gt;
+&lt;li&gt;Committed: December 30, 2026 (3 years later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3616265: BreakLockLink, FieldUiTable and ComponentElement should use static callbacks</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3616265.md</link>
       <guid isPermaLink="false">node/3616265</guid>
@@ -886,56 +930,6 @@ class MyKernelTest extends KernelTestBase {}
 &lt;li&gt;plach (Tag1 Consulting)&lt;/li&gt;
 &lt;li&gt;catch (Tag1 Consulting)&lt;/li&gt;
 &lt;li&gt;amateescu&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3615878: Don't bother rebuilding the container after installing themes in the installer</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3615878.md</link>
-      <guid isPermaLink="false">node/3615878</guid>
-      <category>Module maintainers</category>
-      <pubDate>Wed, 02 Dec 2026 12:53:43 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +19/−10 · php +19/−10&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/4ce93d38e16c9685b1116ac67f28971e60ce4295"&gt;4ce93d3&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3615878"&gt;#3615878&lt;/a&gt; · 4 contributors · 17 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 5&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 4 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The installer no longer rebuilds the container after installing the profile's themes, because the container is rebuilt again right afterwards anyway. The issue says this step can cost 1 to 2 seconds per functional or functional JavaScript test method. Normal calls to install themes behave as before.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;ThemeInstallerInterface::install()&lt;/code&gt; gains a third optional parameter &lt;code&gt;bool $reset_system = TRUE&lt;/code&gt;; custom implementations of the interface must add it.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;ThemeInstallerInterface::install()&lt;/code&gt; and &lt;code&gt;ThemeInstaller::install()&lt;/code&gt; get a third optional argument &lt;code&gt;$reset_system&lt;/code&gt; (default &lt;code&gt;TRUE&lt;/code&gt;). When it is &lt;code&gt;FALSE&lt;/code&gt;, the &lt;code&gt;resetSystem()&lt;/code&gt; call (kernel and container refresh) is skipped. &lt;code&gt;install_profile_themes()&lt;/code&gt; in the installer now calls &lt;code&gt;install($themes, TRUE, FALSE)&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;The skip is conditional. If any enabled module implements &lt;code&gt;hook_themes_installed()&lt;/code&gt; (checked with &lt;code&gt;moduleHandler-&amp;gt;hasImplementations('themes_installed')&lt;/code&gt;), the reset and the hook invocation still happen regardless of the flag. &lt;code&gt;block&lt;/code&gt; implements this hook, so profiles that install it are unaffected. The interface docs state that &lt;code&gt;FALSE&lt;/code&gt; should only be used if the kernel and container will be refreshed manually.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;Classes implementing &lt;code&gt;ThemeInstallerInterface&lt;/code&gt; need the new parameter in their signature:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;public function install(array $theme_list, $install_dependencies = TRUE, bool $reset_system = TRUE);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;Code that will refresh the kernel and container itself can pass &lt;code&gt;FALSE&lt;/code&gt;, as the installer does:&lt;/p&gt;
-&lt;pre&gt;&lt;code class="language-php"&gt;\Drupal::service('theme_installer')-&amp;gt;install($themes, TRUE, FALSE);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: August 10, 2026&lt;/li&gt;
-&lt;li&gt;Committed: December 2, 2026 (3 months later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;catch (Tag1 Consulting)&lt;/li&gt;
-&lt;li&gt;smustgrave (Mobomo)&lt;/li&gt;
-&lt;li&gt;alexpott (Acro Commerce)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
