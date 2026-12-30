@@ -1,4 +1,4 @@
-**TL;DR:** [2027 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2029 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_762 summaries · 41 new this week_
+_764 summaries · 43 new this week_
 
+- [#3586792: Apply the Never include of the running agent in the Load tool, and hard filters...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586792.md)
+- [#3586690: [Accessibility] Context item view: Details labelling, link styling and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586690.md)
 - [#3586799: Limit the max_tokens tool input in Get Relevant and Load, and the number of IDs...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586799.md)
-- [#3589051: Evals: grade scope on must_contain_any checks, and pin ai_eval 1.1.0-beta4](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589051.md)
-- [#3586704: Apply view access to the labels, term names and draft translations on the Diff...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586704.md)
 
 ### Drupal Core
 
@@ -22,7 +22,7 @@ _714 summaries · 4 new this week_
 
 ### Drupal Canvas
 
-_403 summaries · 5 new this week_
+_403 summaries · 4 new this week_
 
 - [#3592355: Canvas AI: Reply without calling the agent when the page agent Tool is used...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592355.md)
 - [#3551615: AI should be able to create slots for components](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3551615.md)
