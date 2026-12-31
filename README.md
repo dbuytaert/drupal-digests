@@ -1,4 +1,4 @@
-**TL;DR:** [2057 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2060 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_790 summaries · 62 new this week_
+_793 summaries · 54 new this week_
 
-- [#3586837: Saving a Global context item removes Global when a module has removed the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586837.md)
-- [#3586841: Cached context can leave out a context item that another module hides from a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586841.md)
-- [#3589058: Eval runs refuse to resume after any new commit, even an unrelated one](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589058.md)
+- [#3589042: Eval authoring guidance: write new dataset.yaml cases with a YAML library, and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589042.md)
+- [#3589061: Run common static checks automatically for every skill](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589061.md)
+- [#3589060: Check skill length in characters, not lines (as approximation of tokens)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589060.md)
 
 ### Drupal Core
 
@@ -22,7 +22,7 @@ _716 summaries · 5 new this week_
 
 ### Drupal Canvas
 
-_403 summaries · 4 new this week_
+_403 summaries · 3 new this week_
 
 - [#3592355: Canvas AI: Reply without calling the agent when the page agent Tool is used...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3592355.md)
 - [#3551615: AI should be able to create slots for components](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-canvas/3551615.md)
