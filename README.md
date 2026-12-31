@@ -1,4 +1,4 @@
-**TL;DR:** [2055 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2057 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
@@ -6,11 +6,11 @@ AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/
 
 ### Drupal AI
 
-_788 summaries · 61 new this week_
+_790 summaries · 62 new this week_
 
+- [#3586837: Saving a Global context item removes Global when a module has removed the...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586837.md)
+- [#3586841: Cached context can leave out a context item that another module hides from a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586841.md)
 - [#3589058: Eval runs refuse to resume after any new commit, even an unrelated one](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589058.md)
-- [#3589055: Publishing evals again leaves old results mixed in with the new ones](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589055.md)
-- [#3586804: Check the workflow transition permissions in the revision revert form](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586804.md)
 
 ### Drupal Core
 
