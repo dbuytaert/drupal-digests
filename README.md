@@ -1,24 +1,24 @@
-**TL;DR:** [2060 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2066 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
-### Drupal AI
-
-_793 summaries · 54 new this week_
-
-- [#3589042: Eval authoring guidance: write new dataset.yaml cases with a YAML library, and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589042.md)
-- [#3589061: Run common static checks automatically for every skill](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589061.md)
-- [#3589060: Check skill length in characters, not lines (as approximation of tokens)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589060.md)
-
 ### Drupal Core
 
-_716 summaries · 5 new this week_
+_717 summaries · 6 new this week_
 
+- [#3640257: Modernize Schema queries and remove PlaceholderInterface dependency](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3640257.md)
 - [#3650007: Update masterminds/html5 to 2.14.0](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3650007.md)
 - [#3348020: Add logging to LinkFormatter and LinkWidget when the URL is invalid](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3348020.md)
-- [#3616265: BreakLockLink, FieldUiTable and ComponentElement should use static callbacks](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3616265.md)
+
+### Drupal AI
+
+_798 summaries · 59 new this week_
+
+- [#3589017: Always quote skill descriptions to prevent broken YAML in front matters](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589017.md)
+- [#3586567: Filtering on context items listing page only filters the items on that page](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586567.md)
+- [#3589049: Point to the Security Team's skills](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589049.md)
 
 ### Drupal Canvas
 

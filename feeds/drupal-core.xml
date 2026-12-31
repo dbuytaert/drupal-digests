@@ -5,6 +5,58 @@
     <description>Stay informed about developments in Drupal Core.</description>
     <link>https://www.drupal.org/project/drupal</link>
     <item>
+      <title>#3640257: Modernize Schema queries and remove PlaceholderInterface dependency</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3640257.md</link>
+      <guid isPermaLink="false">node/3640257</guid>
+      <category>Module maintainers</category>
+      <pubDate>Thu, 31 Dec 2026 22:52:26 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Critical task&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 7 files, +199/−156 · php +199/−156&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/013f10b222075e8bfd72b65c9940efc3178691c5"&gt;013f10b&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3640257"&gt;#3640257&lt;/a&gt; · 3 contributors · 26 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 3 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;The database &lt;code&gt;Schema&lt;/code&gt; base class no longer implements &lt;code&gt;PlaceholderInterface&lt;/code&gt;, and the placeholder-related members that came with it are deprecated. The schema introspection methods (&lt;code&gt;tableExists()&lt;/code&gt;, &lt;code&gt;fieldExists()&lt;/code&gt;, &lt;code&gt;findTables()&lt;/code&gt;) now go through the normal Select query builder instead of hand-built SQL strings. &lt;code&gt;findTables()&lt;/code&gt; now filters in the database rather than loading every table and matching in PHP. Custom database drivers or code that extends &lt;code&gt;Schema&lt;/code&gt; may be affected.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;Affects module maintainers.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;Drupal\Core\Database\Schema&lt;/code&gt; no longer implements &lt;code&gt;PlaceholderInterface&lt;/code&gt; and no longer defines &lt;code&gt;__clone()&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Deprecation:&lt;/strong&gt; &lt;code&gt;Schema::uniqueIdentifier()&lt;/code&gt;, &lt;code&gt;nextPlaceholder()&lt;/code&gt;, &lt;code&gt;$placeholder&lt;/code&gt;, &lt;code&gt;$uniqueIdentifier&lt;/code&gt;, &lt;code&gt;buildTableNameCondition()&lt;/code&gt; (base and MySQL) and SQLite &lt;code&gt;Connection::getAttachedDatabases()&lt;/code&gt; deprecated in drupal:12.1.0, removed in 13.0.0, no replacement.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;Condition::compile()&lt;/code&gt; needs a &lt;code&gt;PlaceholderInterface&lt;/code&gt; object, which is why &lt;code&gt;Schema&lt;/code&gt; implemented it. Building the information_schema queries with &lt;code&gt;$this-&amp;gt;connection-&amp;gt;select('information_schema.tables', 't')&lt;/code&gt; removes that need, so the interface and &lt;code&gt;__clone()&lt;/code&gt; are dropped from &lt;code&gt;Schema&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The base &lt;code&gt;Schema&lt;/code&gt; (ANSI information_schema) queries &lt;code&gt;table_catalog&lt;/code&gt;, &lt;code&gt;table_schema&lt;/code&gt; and &lt;code&gt;table_name&lt;/code&gt; via &lt;code&gt;getPrefixInfo()&lt;/code&gt;. &lt;code&gt;findTables()&lt;/code&gt; now builds a &lt;code&gt;LOWER([table_name]) LIKE ... ESCAPE&lt;/code&gt; condition with the escaped connection prefix prepended to the expression, and returns &lt;code&gt;SUBSTRING()&lt;/code&gt; of the name without the prefix via &lt;code&gt;fetchAllKeyed()&lt;/code&gt;. A bare &lt;code&gt;%&lt;/code&gt; expression becomes &lt;code&gt;_%&lt;/code&gt; so a table named exactly as the prefix is not returned. MySQL overrides &lt;code&gt;tableExists()&lt;/code&gt;, &lt;code&gt;findTables()&lt;/code&gt;, &lt;code&gt;fieldExists()&lt;/code&gt;, and reworks &lt;code&gt;indexExists()&lt;/code&gt; and &lt;code&gt;getComment()&lt;/code&gt;, with no &lt;code&gt;table_catalog&lt;/code&gt; condition. Its &lt;code&gt;ESCAPE&lt;/code&gt; character depends on &lt;code&gt;Connection::noBackslashEscapes&lt;/code&gt; (the &lt;code&gt;NO_BACKSLASH_ESCAPES&lt;/code&gt; SQL mode). PostgreSQL overrides &lt;code&gt;findTables()&lt;/code&gt; only to add a &lt;code&gt;::text&lt;/code&gt; cast on the LIKE operand and drops its own &lt;code&gt;tableExists()&lt;/code&gt;. SQLite's &lt;code&gt;tableExists()&lt;/code&gt; and &lt;code&gt;findTables()&lt;/code&gt; use &lt;code&gt;select()&lt;/code&gt; on &lt;code&gt;sqlite_master&lt;/code&gt;, and no longer use &lt;code&gt;getAttachedDatabases()&lt;/code&gt;, which is deprecated.&lt;/p&gt;
+&lt;p&gt;Deprecated, with no replacement and with change record https://www.drupal.org/node/3640258: &lt;code&gt;Schema::$placeholder&lt;/code&gt;, &lt;code&gt;Schema::$uniqueIdentifier&lt;/code&gt;, &lt;code&gt;uniqueIdentifier()&lt;/code&gt;, &lt;code&gt;nextPlaceholder()&lt;/code&gt;, and &lt;code&gt;buildTableNameCondition()&lt;/code&gt; (base and MySQL). The deprecated methods trigger &lt;code&gt;E_USER_DEPRECATED&lt;/code&gt;. &lt;code&gt;uniqueIdentifier()&lt;/code&gt; now lazily generates the identifier. &lt;code&gt;JsonApiPerformanceTest::testGetIndividual()&lt;/code&gt; was also changed to clear all cache bins first. The thread says this was needed for the mysqli driver to pass. Related: &lt;a href="https://www.drupal.org/node/2371709"&gt;#2371709&lt;/a&gt; (on-demand table creation into the database API) depends on the cheaper &lt;code&gt;findTables()&lt;/code&gt;, and &lt;a href="https://www.drupal.org/node/3645099"&gt;#3645099&lt;/a&gt; covered handling of missing tables across drivers.&lt;/p&gt;
+&lt;h2&gt;Upgrade&lt;/h2&gt;
+&lt;p&gt;If a custom driver's &lt;code&gt;Schema&lt;/code&gt; subclass or other code calls the deprecated members, stop using them. Replace manual &lt;code&gt;buildTableNameCondition()&lt;/code&gt; plus &lt;code&gt;compile()&lt;/code&gt; plus raw &lt;code&gt;query()&lt;/code&gt; with &lt;code&gt;$this-&amp;gt;connection-&amp;gt;select('information_schema.tables', 't')&lt;/code&gt;, as the core drivers now do:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-php"&gt;$table_info = $this-&amp;gt;getPrefixInfo($table, $add_prefix);
+$select = $this-&amp;gt;connection-&amp;gt;select('information_schema.tables', 't')
+  -&amp;gt;condition('table_schema', $table_info['schema'])
+  -&amp;gt;condition('table_name', $table_info['table'])
+  -&amp;gt;condition('table_type', 'BASE TABLE');
+$select-&amp;gt;addExpression('1');
+$exists = (bool) $select-&amp;gt;execute()-&amp;gt;fetchField();
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Code that type-checks a &lt;code&gt;Schema&lt;/code&gt; against &lt;code&gt;PlaceholderInterface&lt;/code&gt; will no longer match.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: November 21, 2026&lt;/li&gt;
+&lt;li&gt;Committed: December 31, 2026 (1 month later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Collaboration&lt;/h3&gt;
+&lt;p&gt;Reviewer daffie first asked for the &lt;code&gt;tableExists()&lt;/code&gt;, &lt;code&gt;findTables()&lt;/code&gt; and &lt;code&gt;fieldExists()&lt;/code&gt; changes to be split out. mondrake explained that &lt;code&gt;Condition::compile()&lt;/code&gt; needs a &lt;code&gt;PlaceholderInterface&lt;/code&gt;, so removing the interface requires rewriting those queries. daffie agreed and marked it RTBC. He also raised its priority to critical because it blocks &lt;a href="https://www.drupal.org/node/2371709"&gt;#2371709&lt;/a&gt;.&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3650007: Update masterminds/html5 to 2.14.0</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3650007.md</link>
       <guid isPermaLink="false">node/3650007</guid>
@@ -883,47 +935,6 @@ ModuleWeight::sort($core_extension['module']);
 &lt;/ul&gt;
 &lt;h3&gt;Collaboration&lt;/h3&gt;
 &lt;p&gt;The issue was opened in 2010 and was first rejected on the grounds that PDO_pgsql had no SSL support. tamasd later showed that putting the options in the DSN works and supplied the original patch. Other people kept rerolling it over the years, among them joseph.olstad and smulvih2. steinmb and jfauske brought it to a merge request with test coverage. daffie reviewed it, asked for care with option values containing &lt;code&gt;;&lt;/code&gt; and spaces, and ran the PostgreSQL pipeline before RTBC.&lt;/p&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#3544261: Schema core.entity.schema.yml should use StringEqualsConcatenatedValues to validate IDs concatenated from config values</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3544261.md</link>
-      <guid isPermaLink="false">node/3544261</guid>
-      <category>Site owners</category>
-      <pubDate>Fri, 04 Dec 2026 00:19:09 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal feature request&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; main&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +48/−0 · php +34 · yml +14&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/2e96ac318a9b4408b3ccf8843efa832f8c751aa2"&gt;2e96ac3&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/3544261"&gt;#3544261&lt;/a&gt; · 4 contributors · 15 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 5&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 1 of 4 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;Config validation now checks that the ID of a view display or form display matches its target entity type, bundle and mode. Display config whose &lt;code&gt;id&lt;/code&gt; does not equal &lt;code&gt;entity_type.bundle.mode&lt;/code&gt; now produces a validation error. Displays created through normal APIs already derive their ID this way, so this mainly matters for hand-written config or recipes.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects site owners.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Config change:&lt;/strong&gt; &lt;code&gt;core.entity_view_display.*.*.*&lt;/code&gt; and &lt;code&gt;core.entity_form_display.*.*.*&lt;/code&gt; schemas now validate &lt;code&gt;id&lt;/code&gt; with &lt;code&gt;StringEqualsConcatenatedValues&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;In &lt;code&gt;core.entity.schema.yml&lt;/code&gt;, the &lt;code&gt;id&lt;/code&gt; key of &lt;code&gt;core.entity_view_display.*.*.*&lt;/code&gt; and &lt;code&gt;core.entity_form_display.*.*.*&lt;/code&gt; gets a &lt;code&gt;StringEqualsConcatenatedValues&lt;/code&gt; constraint with separator &lt;code&gt;.&lt;/code&gt; and values &lt;code&gt;%parent.targetEntityType&lt;/code&gt;, &lt;code&gt;%parent.bundle&lt;/code&gt; and &lt;code&gt;%parent.mode&lt;/code&gt;. This reuses the constraint introduced in the parent issue, so the expected ID is derived dynamically from sibling config values rather than a static regex. The violation message reads &lt;code&gt;Expected 'node.one.test', not 'node.one.other'. Format: ...&lt;/code&gt;. Tests &lt;code&gt;testIdMustMatchProperties()&lt;/code&gt; were added to the entity view display and form display validation kernel tests, feeding raw config data because the entity class always derives its ID from those properties.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: September 1, 2025&lt;/li&gt;
-&lt;li&gt;Committed: December 4, 2026 (1 year later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;bbrala (SWIS)&lt;/li&gt;
-&lt;li&gt;ishani patel&lt;/li&gt;
-&lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
 </description>
