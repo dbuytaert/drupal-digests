@@ -1,8 +1,16 @@
-**TL;DR:** [2066 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2072 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
+
+### Drupal AI
+
+_804 summaries · 60 new this week_
+
+- [#3586572: Add search filter on consumer config page and don't show archived context items](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586572.md)
+- [#3586860: CCC still handles AI requests that a guardrail stops, and can send their text...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586860.md)
+- [#3589025: Skills get the missing-fork error wrong, don't name the fork's branch, and only...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589025.md)
 
 ### Drupal Core
 
@@ -11,14 +19,6 @@ _717 summaries · 6 new this week_
 - [#3640257: Modernize Schema queries and remove PlaceholderInterface dependency](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3640257.md)
 - [#3650007: Update masterminds/html5 to 2.14.0](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3650007.md)
 - [#3348020: Add logging to LinkFormatter and LinkWidget when the URL is invalid](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3348020.md)
-
-### Drupal AI
-
-_798 summaries · 59 new this week_
-
-- [#3589017: Always quote skill descriptions to prevent broken YAML in front matters](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589017.md)
-- [#3586567: Filtering on context items listing page only filters the items on that page](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-context/3586567.md)
-- [#3589049: Point to the Security Team's skills](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589049.md)
 
 ### Drupal Canvas
 
