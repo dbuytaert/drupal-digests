@@ -5,6 +5,42 @@
     <description>Stay informed about developments in Drupal Core.</description>
     <link>https://www.drupal.org/project/drupal</link>
     <item>
+      <title>#2738051: \Drupal\views\Plugin\views\query\Sql::getCacheTags and getCacheMaxAge don't take into account that some entities can be NULL</title>
+      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2738051.md</link>
+      <guid isPermaLink="false">node/2738051</guid>
+      <pubDate>Sat, 02 Jan 2027 11:31:07 GMT</pubDate>
+      <description>&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal bug report&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 11.5.x-dev&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 3 files, +400/−7 · php +400/−7&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/dd6c7f084d219da29cb55d84994cb7b04f56ecb6"&gt;dd6c7f0&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/2738051"&gt;#2738051&lt;/a&gt; · 27 contributors · 76 comments&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 36&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 2 of 27 contributors&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Summary&lt;/h2&gt;
+&lt;p&gt;Views no longer crash with &amp;quot;Call to a member function getCacheTags() on null&amp;quot; when an entity referenced by a result row fails to load. This showed up with views that join a base table to its revision table, and also with rows whose entity was deleted between the query running and the entities being loaded. Missing relationship entities are now ignored when collecting cache tags. If the row's main entity cannot be loaded, the row is dropped from the result and a PHP &lt;code&gt;E_USER_WARNING&lt;/code&gt; is triggered. Pager totals still count the dropped row, so a page can show fewer items than expected.&lt;/p&gt;
+&lt;h2&gt;Impact&lt;/h2&gt;
+&lt;p&gt;No upgrade or configuration changes required.&lt;/p&gt;
+&lt;h2&gt;Technical details&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;Sql::loadEntities()&lt;/code&gt; already left &lt;code&gt;NULL&lt;/code&gt; in &lt;code&gt;_relationship_entities&lt;/code&gt; for relationship entities that could not be loaded. &lt;code&gt;Sql::getCacheTags()&lt;/code&gt;, &lt;code&gt;getCacheMaxAge()&lt;/code&gt; and &lt;code&gt;CachePluginBase::getRowCacheTags()&lt;/code&gt; assumed real entity objects. &lt;code&gt;Sql::getAllEntities()&lt;/code&gt; now only collects values that are &lt;code&gt;EntityInterface&lt;/code&gt; instances, and &lt;code&gt;getRowCacheTags()&lt;/code&gt; runs &lt;code&gt;array_filter()&lt;/code&gt; over &lt;code&gt;$row-&amp;gt;_relationship_entities&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;A separate part of the fix handles a missing main entity (relationship id &lt;code&gt;none&lt;/code&gt;). &lt;code&gt;loadEntities()&lt;/code&gt; records such rows in a &lt;code&gt;$missing&lt;/code&gt; array while assigning entities and revisions. After all assignments finish it calls &lt;code&gt;trigger_error()&lt;/code&gt; with &lt;code&gt;E_USER_WARNING&lt;/code&gt; (&amp;quot;Failed to load {$entity_type} {$kind} {$id} for view ...&amp;quot;) and &lt;code&gt;unset()&lt;/code&gt;s the row from &lt;code&gt;$results&lt;/code&gt;. The unset is deferred because &lt;code&gt;assignEntitiesToResult()&lt;/code&gt; is called once per entity type and then once per revision type. Removing the row earlier made a later call write to a row that no longer existed. No logger service or new constructor argument was added; the warning goes through &lt;code&gt;trigger_error()&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Because &lt;code&gt;loadEntities()&lt;/code&gt; runs after &lt;code&gt;$view-&amp;gt;total_rows&lt;/code&gt; and the pager count are set, those still include dropped rows. &lt;code&gt;$view-&amp;gt;result&lt;/code&gt; keeps its original keys and now has gaps, and each remaining &lt;code&gt;ResultRow&lt;/code&gt; keeps its &lt;code&gt;index&lt;/code&gt;. Fields that use the result key, such as the Counter field, will show the gap. The fix does not address this. The related issue &lt;a href="https://www.drupal.org/node/3029434"&gt;#3029434&lt;/a&gt; covered the row-dropping proposal.&lt;/p&gt;
+&lt;h2&gt;Contribution&lt;/h2&gt;
+&lt;h3&gt;Timeline&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Opened: June 1, 2016&lt;/li&gt;
+&lt;li&gt;Committed: January 2, 2027 (10 years later)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Collaboration&lt;/h3&gt;
+&lt;p&gt;Several contributors rerolled larowlan's original patch over nearly ten years. Berdir raised the question of what should happen when the main entity is missing, and separated a race condition (entity deleted between query and load) from persistent inconsistent data. That led to the row-dropping approach. alexpott's review caught that unsetting rows early caused a fatal error for views with relationships or revision joins. He added unit tests for both cases, and the row removal was deferred until all entities were assigned. Lendude noted that dropped rows leave key gaps and that pager counts are unchanged. Catch committed the fix, noting it technically covers two separate bugs.&lt;/p&gt;
+&lt;hr /&gt;
+&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
+</description>
+    </item>
+    <item>
       <title>#3388415: JSON:API fails to create a resource on a POST request when the entity has a uuid entity key present</title>
       <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3388415.md</link>
       <guid isPermaLink="false">node/3388415</guid>
@@ -837,52 +873,6 @@ ModuleWeight::sort($core_extension['module']);
 &lt;li&gt;daffie (Finalist)&lt;/li&gt;
 &lt;li&gt;quietone (PreviousNext)&lt;/li&gt;
 &lt;li&gt;alexpott (Acro Commerce)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;hr /&gt;
-&lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;
-</description>
-    </item>
-    <item>
-      <title>#2818877: field's FieldConfigInterface should extends Core's FieldConfigInterface</title>
-      <link>https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2818877.md</link>
-      <guid isPermaLink="false">node/2818877</guid>
-      <category>Module maintainers</category>
-      <pubDate>Mon, 07 Dec 2026 09:58:53 GMT</pubDate>
-      <description>&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Project:&lt;/strong&gt; Drupal Core&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Type:&lt;/strong&gt; Normal task&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Version:&lt;/strong&gt; 12.0.x-dev&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Status:&lt;/strong&gt; Fixed&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Changes:&lt;/strong&gt; 2 files, +2/−297 · php +2/−297&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Diff:&lt;/strong&gt; &lt;a href="https://git.drupalcode.org/project/drupal/-/commit/2793ea4b7e4095369f9931b0a783133cd3342d2e"&gt;2793ea4&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Discussion:&lt;/strong&gt; &lt;a href="https://www.drupal.org/node/2818877"&gt;#2818877&lt;/a&gt; · 11 contributors · 44 comments&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Followers:&lt;/strong&gt; 16&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;AI disclosures:&lt;/strong&gt; 0 of 11 contributors&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Summary&lt;/h2&gt;
-&lt;p&gt;The field module's &lt;code&gt;FieldConfigInterface&lt;/code&gt;, the interface for &lt;code&gt;field_config&lt;/code&gt; entities, now extends core's &lt;code&gt;FieldConfigInterface&lt;/code&gt;. Before, only the implementing class &lt;code&gt;FieldConfig&lt;/code&gt; had those methods. Code that was typed against the field module interface can now call setters such as &lt;code&gt;setTranslatable()&lt;/code&gt;, &lt;code&gt;setSetting()&lt;/code&gt; and &lt;code&gt;setRequired()&lt;/code&gt; without static analysis errors. Few sites are affected. Custom code that implements the field module interface directly, without extending core's &lt;code&gt;FieldConfigBase&lt;/code&gt;, must add the missing methods.&lt;/p&gt;
-&lt;h2&gt;Impact&lt;/h2&gt;
-&lt;p&gt;Affects module maintainers.&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;API change:&lt;/strong&gt; &lt;code&gt;\Drupal\field\FieldConfigInterface&lt;/code&gt; now extends &lt;code&gt;\Drupal\Core\Field\FieldConfigInterface&lt;/code&gt;, adding that interface's methods to its contract.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Technical details&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;\Drupal\field\FieldConfigInterface&lt;/code&gt; previously extended &lt;code&gt;ConfigEntityInterface&lt;/code&gt; and &lt;code&gt;FieldDefinitionInterface&lt;/code&gt;. It now extends &lt;code&gt;\Drupal\Core\Field\FieldConfigInterface&lt;/code&gt;, imported as &lt;code&gt;CoreFieldConfigInterface&lt;/code&gt;. The core interface already extends both of those interfaces, so they were dropped from the &lt;code&gt;extends&lt;/code&gt; clause. &lt;code&gt;FieldConfig&lt;/code&gt; already received the core interface through &lt;code&gt;FieldConfigBase&lt;/code&gt;, so its declaration is unchanged. The runtime behavior of &lt;code&gt;FieldConfig&lt;/code&gt; does not change. The practical effect is on type information: PHPStan reported calls like &lt;code&gt;FieldConfig::loadByName(...)-&amp;gt;setTranslatable(TRUE)&lt;/code&gt; as calls to an undefined method, and the diff removes those &lt;code&gt;method.notFound&lt;/code&gt; entries from &lt;code&gt;core/.phpstan-baseline.php&lt;/code&gt; (setTranslatable, setSetting, setRequired, setDefaultValue, setSettings and others). Merging the two similarly named interfaces into one is left to &lt;a href="https://www.drupal.org/node/2399301"&gt;#2399301&lt;/a&gt;.&lt;/p&gt;
-&lt;h2&gt;Upgrade&lt;/h2&gt;
-&lt;p&gt;If you implement &lt;code&gt;\Drupal\field\FieldConfigInterface&lt;/code&gt; without extending &lt;code&gt;FieldConfigBase&lt;/code&gt;, implement the methods from &lt;code&gt;\Drupal\Core\Field\FieldConfigInterface&lt;/code&gt;. Classes extending &lt;code&gt;FieldConfigBase&lt;/code&gt; or &lt;code&gt;FieldConfig&lt;/code&gt; need no change.&lt;/p&gt;
-&lt;h2&gt;Contribution&lt;/h2&gt;
-&lt;h3&gt;Timeline&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;Opened: October 15, 2016&lt;/li&gt;
-&lt;li&gt;Committed: December 7, 2026 (10 years later)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Key contributors&lt;/h3&gt;
-&lt;ul&gt;
-&lt;li&gt;tstoeckler&lt;/li&gt;
-&lt;li&gt;rosinegrean (PitechPlus)&lt;/li&gt;
-&lt;li&gt;catch (Third and Grove)&lt;/li&gt;
-&lt;li&gt;xjm (xjm)&lt;/li&gt;
-&lt;li&gt;mstrelan (PreviousNext)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;This content is AI-generated and may contain errors. See &lt;a href="https://github.com/dbuytaert/drupal-digests/"&gt;Drupal Digests&lt;/a&gt; for more.&lt;/em&gt;&lt;/p&gt;

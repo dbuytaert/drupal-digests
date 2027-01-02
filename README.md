@@ -1,24 +1,24 @@
-**TL;DR:** [2085 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
+**TL;DR:** [2086 summaries](https://github.com/dbuytaert/drupal-digests/blob/main/issues) of notable Drupal changes and [213 Rector rules](https://github.com/dbuytaert/drupal-digests/tree/main/rector/rules) to help you upgrade. Stay up to date about new additions using the [RSS feeds](#rss-feeds) below.
 
 ## Recent changes
 
 AI-generated summaries of [notable Drupal commits](https://github.com/dbuytaert/drupal-digests/blob/main/issues), filtered by impact and community interest.
 
+### Drupal Core
+
+_721 summaries · 10 new this week_
+
+- [#2738051: \Drupal\views\Plugin\views\query\Sql::getCacheTags and getCacheMaxAge don't...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/2738051.md)
+- [#3388415: JSON:API fails to create a resource on a POST request when the entity has a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3388415.md)
+- [#3645859: Add equivalent updates hook to prevent downgrades from 11.6 to 12.0](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3645859.md)
+
 ### Drupal AI
 
-_814 summaries · 67 new this week_
+_814 summaries · 66 new this week_
 
 - [#3589044: Get rid of repeated issue reminders: quietone edition :)](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589044.md)
 - [#3589076: drupal-gitlab: git push fails behind a proxy that adds the token, even though...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589076.md)
 - [#3589074: The skill validator job downloads 76 packages and keeps failing, and...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/ai-best-practices/3589074.md)
-
-### Drupal Core
-
-_720 summaries · 9 new this week_
-
-- [#3388415: JSON:API fails to create a resource on a POST request when the entity has a...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3388415.md)
-- [#3645859: Add equivalent updates hook to prevent downgrades from 11.6 to 12.0](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3645859.md)
-- [#3605583: MenuTreeStorage::rebuild() invalidates a cache tag for every menu on the site,...](https://github.com/dbuytaert/drupal-digests/blob/main/issues/drupal-core/3605583.md)
 
 ### Drupal Canvas
 
